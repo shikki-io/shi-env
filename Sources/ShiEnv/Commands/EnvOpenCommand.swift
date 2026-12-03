@@ -1,4 +1,5 @@
 import Foundation
+import ShellKit
 
 // MARK: - EnvOpenCommand
 //
@@ -20,10 +21,20 @@ public struct EnvOpenCommand: Sendable {
         public init(jsonOutput: Bool = false) { self.jsonOutput = jsonOutput }
     }
 
-    private let shikkiRoot: URL
+    /// Wall-clock budget for the delegated command.
+    public static let commandTimeout: TimeInterval = 30
 
-    public init(shikkiRoot: URL = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent(".shikki")) {
+    private let shikkiRoot: URL
+    private let shell: any ShellExecutorProtocol
+
+    /// - Parameter shell: the subprocess seam. Defaults to
+    ///   ``ShellKit/TimedShellExecutor``; inject a double in tests.
+    public init(
+        shikkiRoot: URL = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent(".shikki"),
+        shell: any ShellExecutorProtocol = TimedShellExecutor()
+    ) {
         self.shikkiRoot = shikkiRoot
+        self.shell = shell
     }
 
     public func run(
@@ -142,20 +153,9 @@ public struct EnvOpenCommand: Sendable {
     }
 
     private func shellRun(_ args: [String]) async throws -> Int32 {
-        return try await withCheckedThrowingContinuation { continuation in
-            let process = Process()
-            process.executableURL = URL(fileURLWithPath: args[0])
-            process.arguments = Array(args.dropFirst())
-            process.standardInput = FileHandle.nullDevice
-            process.terminationHandler = { proc in
-                continuation.resume(returning: proc.terminationStatus)
-            }
-            do {
-                try process.run()
-            } catch {
-                continuation.resume(throwing: error)
-            }
-        }
+        try await shell.run(
+            args, cwd: nil, env: nil, timeout: Self.commandTimeout, stdin: nil
+        ).exitCode
     }
 
     private func findShiCLI() -> String? {

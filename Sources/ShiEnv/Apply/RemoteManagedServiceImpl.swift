@@ -1,4 +1,5 @@
 import Foundation
+import ShellKit
 import ShikkiPluginAPI
 
 // MARK: - RemoteManagedServiceImpl
@@ -12,7 +13,7 @@ import ShikkiPluginAPI
 //
 // Spec: features/shi-env-remote-apply-2026-05-31.md §3.1
 // BR-SERA-02: extends ShikkiKernel ManagedService pattern
-// BR-SERA-03: all SSH via TimedRemoteExecutor (never bare Process())
+// BR-SERA-03: all SSH via ShellKit TimedShellExecutor (never bare Process())
 // BR-SERA-14: protocol lives in shikki-plugin-api; impl here
 
 /// The SSH authentication strategy.
@@ -209,7 +210,7 @@ public actor RemoteManagedServiceImpl: RemoteManagedService {
 
 /// Abstraction over SSH command execution.
 /// Production: `TimedSSHExecutor`. Tests: inject `MockSSHExecutor`.
-/// BR-SERA-03: all SSH via TimedSubprocess, never bare Process().
+/// BR-SERA-03: all SSH via ShellKit TimedShellExecutor, never bare Process().
 public protocol SSHExecutorProtocol: Sendable {
     func run(host: String, user: String, command: String) async throws -> String
     func run(host: String, user: String, command: String, timeout: TimeInterval) async throws -> String
@@ -223,16 +224,27 @@ extension SSHExecutorProtocol {
 
 // MARK: - TimedSSHExecutor
 
-/// Production SSH executor using TimedSubprocess (BR-SERA-03).
+/// Production SSH executor over ``ShellKit/TimedShellExecutor`` (BR-SERA-03).
 /// Uses SSH ControlMaster for connection reuse across the apply session.
 public actor TimedSSHExecutor: SSHExecutorProtocol {
 
     public let sshKeyPath: String
     private let defaultTimeout: TimeInterval
+    private let shell: any ShellExecutorProtocol
 
-    public init(sshKeyPath: String, defaultTimeout: TimeInterval = 30) {
+    /// - Parameters:
+    ///   - sshKeyPath: private key handed to `ssh -i`.
+    ///   - defaultTimeout: budget for ``run(host:user:command:)``.
+    ///   - shell: the subprocess seam. Defaults to
+    ///     ``ShellKit/TimedShellExecutor``; inject a double in tests.
+    public init(
+        sshKeyPath: String,
+        defaultTimeout: TimeInterval = 30,
+        shell: any ShellExecutorProtocol = TimedShellExecutor()
+    ) {
         self.sshKeyPath = sshKeyPath
         self.defaultTimeout = defaultTimeout
+        self.shell = shell
     }
 
     public func run(host: String, user: String, command: String) async throws -> String {
@@ -257,61 +269,27 @@ public actor TimedSSHExecutor: SSHExecutorProtocol {
             command
         ]
 
-        // Use Task-based approach to avoid Swift 6 Sendable violations with var capture.
-        return try await withThrowingTaskGroup(of: String.self) { group in
-            group.addTask {
-                try await self.runProcess(args: args, host: host, command: command)
-            }
-            group.addTask {
-                try await Task.sleep(nanoseconds: UInt64(timeout * 1_000_000_000))
-                throw SSHError.timeout(host: host, command: command, timeout: timeout)
-            }
-
-            // Take the first result and cancel the other task.
-            guard let first = try await group.next() else {
-                throw SSHError.spawnFailed(underlying: CancellationError())
-            }
-            group.cancelAll()
-            return first
+        let result: ShellCommandResult
+        do {
+            result = try await shell.run(args, cwd: nil, env: nil, timeout: timeout, stdin: nil)
+        } catch ShellError.timeout {
+            throw SSHError.timeout(host: host, command: command, timeout: timeout)
+        } catch {
+            throw SSHError.spawnFailed(underlying: error)
         }
-    }
 
-    /// Synchronously runs an SSH process and returns its stdout.
-    private func runProcess(args: [String], host: String, command: String) async throws -> String {
-        try await withCheckedThrowingContinuation { continuation in
-            let proc = Process()
-            proc.executableURL = URL(fileURLWithPath: args[0])
-            proc.arguments = Array(args.dropFirst())
-
-            let outPipe = Pipe()
-            let errPipe = Pipe()
-            proc.standardInput = FileHandle.nullDevice
-            proc.standardOutput = outPipe
-            proc.standardError = errPipe
-
-            proc.terminationHandler = { p in
-                let data = outPipe.fileHandleForReading.readDataToEndOfFile()
-                let output = String(data: data, encoding: .utf8) ?? ""
-                if p.terminationStatus == 0 {
-                    continuation.resume(returning: output)
-                } else {
-                    let errData = errPipe.fileHandleForReading.readDataToEndOfFile()
-                    let errMsg = String(data: errData, encoding: .utf8) ?? "exit \(p.terminationStatus)"
-                    continuation.resume(throwing: SSHError.commandFailed(
-                        host: host,
-                        command: command,
-                        exitCode: p.terminationStatus,
-                        stderr: errMsg
-                    ))
-                }
-            }
-
-            do {
-                try proc.run()
-            } catch {
-                continuation.resume(throwing: SSHError.spawnFailed(underlying: error))
-            }
+        guard result.exitCode == 0 else {
+            let stderr = result.stderrString.isEmpty
+                ? "exit \(result.exitCode)"
+                : result.stderrString
+            throw SSHError.commandFailed(
+                host: host,
+                command: command,
+                exitCode: result.exitCode,
+                stderr: stderr
+            )
         }
+        return String(data: result.stdout, encoding: .utf8) ?? ""
     }
 }
 

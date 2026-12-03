@@ -9,8 +9,18 @@ package_path = "."
 type_patterns = ["SubprocessStdinNullDeviceTests"]
 test_file_patterns = ["**/Tests/ShiEnvTests/SubprocessStdinNullDeviceTests.swift"]
 timeout_seconds = 300
-expected_test_min = 3
-description = "Every non-interactive launcher hands its child /dev/null on fd 0. Run: kagami test --scope SubprocessStdin --strict"
+expected_test_min = 4
+description = "shi-env launchers pass stdin: nil and the ShellKit seam yields /dev/null. Run: kagami test --scope SubprocessStdin --strict"
+
+[[scopes]]
+name = "ProcessRatchet"
+language = "swift"
+package_path = "."
+type_patterns = ["ProcessConstructionRatchetTests"]
+test_file_patterns = ["**/Tests/ShiEnvTests/ProcessConstructionRatchetTests.swift"]
+timeout_seconds = 300
+expected_test_min = 2
+description = "Sources/ constructs no Process() outside the named allowance list. Run: kagami test --scope ProcessRatchet --strict"
 
 [[scopes]]
 name = "ShiEnvAll"

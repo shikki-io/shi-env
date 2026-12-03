@@ -52,6 +52,10 @@ let package = Package(
             url: "https://github.com/FJ-Studios/shi-secrets.git",
             from: "0.1.0"
         ),
+        .package(
+            url: "https://github.com/shikki-io/ShellKit.git",
+            from: "0.8.0"
+        ),
     ],
     targets: [
         .target(
@@ -61,6 +65,7 @@ let package = Package(
                 .product(name: "ShikkiPluginAPI", package: "shikki-plugin-api"),
                 .product(name: "ShiSecretsKit", package: "shi-secrets"),
                 .product(name: "ShiSecretsClient", package: "shi-secrets"),
+                .product(name: "ShellKit", package: "ShellKit"),
             ],
             path: "Sources/ShiEnv"
         ),
@@ -69,6 +74,7 @@ let package = Package(
             dependencies: [
                 "ShiEnv",
                 .product(name: "ShiSecretsKit", package: "shi-secrets"),
+                .product(name: "ShellKit", package: "ShellKit"),
             ],
             path: "Tests/ShiEnvTests",
             exclude: [

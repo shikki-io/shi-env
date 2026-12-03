@@ -1,4 +1,5 @@
 import Foundation
+import ShellKit
 
 // MARK: - KotobaSubscriber
 //
@@ -34,11 +35,15 @@ public protocol KotobaSubscriberDelegate: AnyObject, Sendable {
 /// with a direct import — no caller changes required.
 public final class KotobaSubscriber: @unchecked Sendable {
 
+    /// How long each stdout read waits before re-checking that the child is
+    /// still running, so termination is noticed without a busy loop.
+    public static let readPollInterval: TimeInterval = 0.5
+
     public let subject: String
     public let streams: [String]
     private weak var delegate: (any KotobaSubscriberDelegate)?
 
-    private var process: Process?
+    private var child: InteractiveProcess?
     private let stateLock = NSLock()
     private var _state: KotobaSubscriptionState = .closed
 
@@ -68,49 +73,27 @@ public final class KotobaSubscriber: @unchecked Sendable {
             return
         }
 
-        // Launch: kotoba attach <subject> [--streams audio,video,input,clipboard]
-        let proc = Process()
-        proc.executableURL = URL(fileURLWithPath: kotobaPath)
         var args = ["attach", subject]
         if !streams.isEmpty {
             args += ["--streams", streams.joined(separator: ",")]
         }
-        proc.arguments = args
 
-        let outPipe = Pipe()
-        proc.standardInput = FileHandle.nullDevice
-        proc.standardOutput = outPipe
-        proc.standardError = Pipe()
-
-        // terminationHandler BEFORE run() per [[subprocess-bug-onion-fix-all-layers]]
-        proc.terminationHandler = { [weak self] _ in
-            self?.setState(.closed)
-        }
-
-        try proc.run()
-        self.process = proc
+        let child = try InteractiveProcess(executablePath: kotobaPath, arguments: args)
+        self.child = child
 
         setState(.active(subject: subject, streams: streams))
 
-        // Read events asynchronously
         Task.detached { [weak self] in
             guard let self else { return }
-            let handle = outPipe.fileHandleForReading
-            var buffer = Data()
-            while self.process?.isRunning == true {
-                let chunk = handle.availableData
-                if chunk.isEmpty { break }
-                buffer.append(chunk)
-                // Emit line-delimited events
-                while let newline = buffer.firstIndex(of: UInt8(ascii: "\n")) {
-                    let lineData = buffer[buffer.startIndex...newline]
-                    if let line = String(data: lineData, encoding: .utf8)?.trimmingCharacters(in: .newlines),
-                       !line.isEmpty {
-                        self.delegate?.kotobaSubscriber(self, didReceiveEvent: line, on: self.subject)
-                    }
-                    buffer = buffer[buffer.index(after: newline)...]
-                }
+            while child.isRunning {
+                guard let line = child.readLineString(
+                    deadline: Date().addingTimeInterval(Self.readPollInterval)
+                ) else { continue }
+                let event = line.trimmingCharacters(in: .newlines)
+                guard !event.isEmpty else { continue }
+                self.delegate?.kotobaSubscriber(self, didReceiveEvent: event, on: self.subject)
             }
+            self.setState(.closed)
         }
     }
 
@@ -120,12 +103,12 @@ public final class KotobaSubscriber: @unchecked Sendable {
     ///
     /// BR-SEV-17: called FIRST in AttachSession teardown, before SSH exit.
     public func unsubscribe() {
-        guard let proc = process, proc.isRunning else {
+        guard let child, child.isRunning else {
             setState(.closed)
             return
         }
-        proc.terminate()
-        process = nil
+        child.terminate()
+        self.child = nil
         setState(.closed)
     }
 
@@ -136,30 +119,19 @@ public final class KotobaSubscriber: @unchecked Sendable {
         delegate?.kotobaSubscriber(self, didChangeState: newState)
     }
 
+    /// Resolves the `kotoba` binary: the fleet install locations first, then
+    /// `PATH` via ``ShellKit/ExecutableResolver`` — which replaces the
+    /// `/usr/bin/which` subprocess this used to spawn.
     private func findKotobaCLI() -> String? {
-        // Common install locations
         let candidates = [
             "\(NSHomeDirectory())/.local/bin/kotoba",
             "/usr/local/bin/kotoba",
             "/opt/homebrew/bin/kotoba",
             "/usr/bin/kotoba",
         ]
-        for path in candidates {
-            if FileManager.default.isExecutableFile(atPath: path) { return path }
+        for path in candidates where FileManager.default.isExecutableFile(atPath: path) {
+            return path
         }
-        // Try `which kotoba`
-        let proc = Process()
-        proc.executableURL = URL(fileURLWithPath: "/usr/bin/which")
-        proc.arguments = ["kotoba"]
-        let pipe = Pipe()
-        proc.standardInput = FileHandle.nullDevice
-        proc.standardOutput = pipe
-        proc.standardError = Pipe()
-        proc.terminationHandler = { _ in }
-        try? proc.run()
-        proc.waitUntilExit()
-        let output = String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8)?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        return (output?.isEmpty == false) ? output : nil
+        return ExecutableResolver.resolve("kotoba")
     }
 }

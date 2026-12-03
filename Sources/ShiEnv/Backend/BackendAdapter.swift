@@ -1,4 +1,5 @@
 import Foundation
+import ShellKit
 
 // MARK: - BackendAdapter
 //
@@ -136,9 +137,19 @@ public protocol BackendAdapter: Sendable {
 /// Backend implementation for local services (macOS launchd / Linux systemctl).
 public struct LocalBackend: BackendAdapter {
 
-    private let host: String
+    /// Wall-clock budget for one local service-control command.
+    public static let commandTimeout: TimeInterval = 30
 
-    public init(host: String = "127.0.0.1") {
+    private let host: String
+    private let shell: any ShellExecutorProtocol
+
+    /// - Parameter shell: the subprocess seam. Defaults to
+    ///   ``ShellKit/TimedShellExecutor``; inject a double in tests.
+    public init(
+        host: String = "127.0.0.1",
+        shell: any ShellExecutorProtocol = TimedShellExecutor()
+    ) {
+        self.shell = shell
         self.host = host
     }
 
@@ -237,34 +248,14 @@ public struct LocalBackend: BackendAdapter {
     }
 
     private func shell(_ args: [String]) async throws -> ShellResult {
-        return try await withCheckedThrowingContinuation { continuation in
-            let process = Process()
-            process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
-            process.arguments = args
-
-            let outPipe = Pipe()
-            let errPipe = Pipe()
-            process.standardOutput = outPipe
-            process.standardError = errPipe
-
-            // O_CLOEXEC: set via Pipe() on Darwin; set terminationHandler BEFORE launch
-            process.terminationHandler = { _ in }
-
-            do {
-                try process.run()
-            } catch {
-                continuation.resume(throwing: error)
-                return
-            }
-
-            // Drain pipes in parallel (prevent >64KB deadlock)
-            Task.detached {
-                let out = String(data: outPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
-                let err = String(data: errPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
-                process.waitUntilExit()
-                continuation.resume(returning: ShellResult(exitCode: process.terminationStatus, output: out, error: err))
-            }
-        }
+        let result = try await shell.run(
+            args, cwd: nil, env: nil, timeout: Self.commandTimeout, stdin: nil
+        )
+        return ShellResult(
+            exitCode: result.exitCode,
+            output: result.stdoutString,
+            error: result.stderrString
+        )
     }
 }
 
@@ -274,11 +265,23 @@ public struct LocalBackend: BackendAdapter {
 /// Sub-spec #5 (shi env apply) will swap the internals; the protocol surface stays identical.
 public struct RemoteSshBackend: BackendAdapter {
 
+    /// Wall-clock budget for one remote command.
+    public static let commandTimeout: TimeInterval = 30
+
     public let host: String
     public let sshUser: String
     public let sshKeyPath: String?
+    private let shell: any ShellExecutorProtocol
 
-    public init(host: String, sshUser: String = "root", sshKeyPath: String? = nil) {
+    /// - Parameter shell: the subprocess seam. Defaults to
+    ///   ``ShellKit/TimedShellExecutor``; inject a double in tests.
+    public init(
+        host: String,
+        sshUser: String = "root",
+        sshKeyPath: String? = nil,
+        shell: any ShellExecutorProtocol = TimedShellExecutor()
+    ) {
+        self.shell = shell
         self.host = host
         self.sshUser = sshUser
         self.sshKeyPath = sshKeyPath
@@ -362,37 +365,19 @@ public struct RemoteSshBackend: BackendAdapter {
     }
 
     private func sshRun(_ command: String) async throws -> SshResult {
-        return try await withCheckedThrowingContinuation { continuation in
-            var args = ["/usr/bin/ssh"]
-            if let keyPath = sshKeyPath { args += ["-i", keyPath] }
-            args += ["-o", "BatchMode=yes", "-o", "ConnectTimeout=10",
-                     "\(sshUser)@\(host)", command]
+        var args = ["/usr/bin/ssh", "-n"]
+        if let keyPath = sshKeyPath { args += ["-i", keyPath] }
+        args += ["-o", "BatchMode=yes", "-o", "ConnectTimeout=10",
+                 "\(sshUser)@\(host)", command]
 
-            let process = Process()
-            process.executableURL = URL(fileURLWithPath: "/usr/bin/ssh")
-            process.arguments = Array(args.dropFirst())
-
-            let outPipe = Pipe()
-            let errPipe = Pipe()
-            process.standardOutput = outPipe
-            process.standardError = errPipe
-
-            process.terminationHandler = { _ in }
-
-            do {
-                try process.run()
-            } catch {
-                continuation.resume(throwing: error)
-                return
-            }
-
-            Task.detached {
-                let out = String(data: outPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
-                let err = String(data: errPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
-                process.waitUntilExit()
-                continuation.resume(returning: SshResult(exitCode: process.terminationStatus, output: out, error: err))
-            }
-        }
+        let result = try await shell.run(
+            args, cwd: nil, env: nil, timeout: Self.commandTimeout, stdin: nil
+        )
+        return SshResult(
+            exitCode: result.exitCode,
+            output: result.stdoutString,
+            error: result.stderrString
+        )
     }
 }
 

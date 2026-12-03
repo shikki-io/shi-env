@@ -1,4 +1,5 @@
 import Foundation
+import ShellKit
 
 // MARK: - TailscaleProviderResolver
 //
@@ -55,11 +56,22 @@ public struct TailscaleProviderResolver: Sendable {
         }
     }
 
-    private let tailscaleBinary: String
+    /// Wall-clock budget for one `tailscale` invocation.
+    public static let commandTimeout: TimeInterval = 15
 
-    /// - Parameter tailscaleBinary: Path to `tailscale` CLI. Override in tests.
-    public init(tailscaleBinary: String = "/usr/local/bin/tailscale") {
+    private let tailscaleBinary: String
+    private let shell: any ShellExecutorProtocol
+
+    /// - Parameters:
+    ///   - tailscaleBinary: Path to `tailscale` CLI. Override in tests.
+    ///   - shell: the subprocess seam. Defaults to
+    ///     ``ShellKit/TimedShellExecutor``; inject a double in tests.
+    public init(
+        tailscaleBinary: String = "/usr/local/bin/tailscale",
+        shell: any ShellExecutorProtocol = TimedShellExecutor()
+    ) {
         self.tailscaleBinary = tailscaleBinary
+        self.shell = shell
     }
 
     /// Resolve all Tailscale hostnames to IPs from `tailscale status --json`.
@@ -120,33 +132,21 @@ public struct TailscaleProviderResolver: Sendable {
     }
 
     private func runTailscale(_ args: [String]) async -> ShellResult {
-        await withCheckedContinuation { continuation in
-            let process = Process()
-            process.executableURL = URL(fileURLWithPath: tailscaleBinary)
-            process.arguments = args
-
-            let outPipe = Pipe()
-            let errPipe = Pipe()
-            process.standardOutput = outPipe
-            process.standardError = errPipe
-
-            // terminationHandler BEFORE run() per subprocess-bug-onion rule
-            process.terminationHandler = { _ in }
-
-            do {
-                try process.run()
-            } catch {
-                continuation.resume(returning: ShellResult(exitCode: 127, output: "", error: error.localizedDescription))
-                return
-            }
-
-            // Drain pipes in parallel (prevent >64KB deadlock)
-            Task.detached {
-                let out = String(data: outPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
-                let err = String(data: errPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
-                process.waitUntilExit()
-                continuation.resume(returning: ShellResult(exitCode: process.terminationStatus, output: out, error: err))
-            }
+        do {
+            let result = try await shell.run(
+                [tailscaleBinary] + args,
+                cwd: nil,
+                env: nil,
+                timeout: Self.commandTimeout,
+                stdin: nil
+            )
+            return ShellResult(
+                exitCode: result.exitCode,
+                output: result.stdoutString,
+                error: result.stderrString
+            )
+        } catch {
+            return ShellResult(exitCode: 127, output: "", error: "\(error)")
         }
     }
 }

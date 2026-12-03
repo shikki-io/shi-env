@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+import ShellKit
 @testable import ShiEnv
 
 // MARK: - TP-SBU-05: BridgeRegistry stores and retrieves handles
@@ -51,12 +52,9 @@ struct BridgeRegistryTests {
 
         let registry = BridgeRegistry(shikkiRoot: root)
         // Spawn a process, record it, wait for it to exit, then verify it's pruned.
-        let proc = Process()
-        proc.executableURL = URL(fileURLWithPath: "/usr/bin/true")
-        try proc.run()
-        let deadPid = proc.processIdentifier
-        proc.waitUntilExit()
-        // pid is now dead (process exited)
+        let child = try DetachedProcess(["/usr/bin/true"])
+        let deadPid = child.processIdentifier
+        _ = await child.exitCode()
 
         let addr = BridgeAddress(service: "caddy", bridge: "admin")
         let handle = BridgeHandle(pid: deadPid, localPort: 8080, addr: addr)

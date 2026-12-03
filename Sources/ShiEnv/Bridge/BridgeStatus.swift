@@ -1,4 +1,5 @@
 import Foundation
+import ShellKit
 
 // MARK: - BridgeStatus
 //
@@ -24,47 +25,44 @@ public struct ListeningPortInfo: Sendable, Equatable {
 /// Queries lsof to find all listening TCP ports.
 public struct BridgeStatus: Sendable {
 
-    public init() {}
+    /// Wall-clock budget for one lsof probe.
+    public static let probeTimeout: TimeInterval = 10
+
+    private let shell: any ShellExecutorProtocol
+
+    /// - Parameter shell: the subprocess seam. Defaults to
+    ///   ``ShellKit/TimedShellExecutor``; inject a double in tests.
+    public init(shell: any ShellExecutorProtocol = TimedShellExecutor()) {
+        self.shell = shell
+    }
 
     /// Returns all ports that are currently in TCP LISTEN state.
     public func allListeningPorts() async -> [ListeningPortInfo] {
-        let proc = Process()
-        proc.executableURL = URL(fileURLWithPath: "/usr/sbin/lsof")
-        proc.arguments = ["-nP", "-iTCP", "-sTCP:LISTEN"]
-        let pipe = Pipe()
-        proc.standardOutput = pipe
-        proc.standardError = Pipe()
-        do {
-            try proc.run()
-            proc.waitUntilExit()
-        } catch {
-            return []
-        }
-        let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        guard let output = String(data: data, encoding: .utf8) else { return [] }
-        return parseLsofOutput(output)
+        await probe(["-nP", "-iTCP", "-sTCP:LISTEN"])
     }
 
     /// Returns listening info for a specific port, or nil if not listening.
     public func info(port: Int) async -> ListeningPortInfo? {
-        let proc = Process()
-        proc.executableURL = URL(fileURLWithPath: "/usr/sbin/lsof")
-        proc.arguments = ["-nP", "-iTCP:\(port)", "-sTCP:LISTEN"]
-        let pipe = Pipe()
-        proc.standardOutput = pipe
-        proc.standardError = Pipe()
-        do {
-            try proc.run()
-            proc.waitUntilExit()
-        } catch {
-            return nil
-        }
-        let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        guard let output = String(data: data, encoding: .utf8) else { return nil }
-        return parseLsofOutput(output).first
+        await probe(["-nP", "-iTCP:\(port)", "-sTCP:LISTEN"]).first
     }
 
     // MARK: - Private
+
+    /// Runs lsof with `args` and parses its table.
+    ///
+    /// Any failure — a missing binary, a non-zero exit, a timeout — yields an
+    /// empty list, because a port that cannot be probed is reported as not
+    /// listening rather than as an error the caller must handle.
+    private func probe(_ args: [String]) async -> [ListeningPortInfo] {
+        guard let result = try? await shell.run(
+            ["/usr/sbin/lsof"] + args,
+            cwd: nil,
+            env: nil,
+            timeout: Self.probeTimeout,
+            stdin: nil
+        ) else { return [] }
+        return parseLsofOutput(result.stdoutString)
+    }
 
     /// Parse lsof output.
     ///

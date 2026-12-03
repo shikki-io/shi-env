@@ -1,4 +1,5 @@
 import Foundation
+import ShellKit
 
 // MARK: - CaddyTrustChecker
 //
@@ -24,18 +25,26 @@ public struct CaddyTrustChecker: Sendable {
         }
     }
 
+    /// Wall-clock budget for one trust-store command.
+    public static let commandTimeout: TimeInterval = 30
+
     private let securityBinary: String
     private let caddyBinary: String
     private let keychainPath: String
+    private let shell: any ShellExecutorProtocol
 
+    /// - Parameter shell: the subprocess seam. Defaults to
+    ///   ``ShellKit/TimedShellExecutor``; inject a double in tests.
     public init(
         securityBinary: String = "/usr/bin/security",
         caddyBinary: String = "/usr/local/bin/caddy",
-        keychainPath: String = "/Library/Keychains/System.keychain"
+        keychainPath: String = "/Library/Keychains/System.keychain",
+        shell: any ShellExecutorProtocol = TimedShellExecutor()
     ) {
         self.securityBinary = securityBinary
         self.caddyBinary = caddyBinary
         self.keychainPath = keychainPath
+        self.shell = shell
     }
 
     /// Returns true if "Caddy Local Authority" is in the system keychain.
@@ -61,31 +70,21 @@ public struct CaddyTrustChecker: Sendable {
     }
 
     private func run(binary: String, args: [String]) async -> ShellResult {
-        await withCheckedContinuation { continuation in
-            let process = Process()
-            process.executableURL = URL(fileURLWithPath: binary)
-            process.arguments = args
-
-            let outPipe = Pipe()
-            let errPipe = Pipe()
-            process.standardOutput = outPipe
-            process.standardError = errPipe
-
-            process.terminationHandler = { _ in }
-
-            do {
-                try process.run()
-            } catch {
-                continuation.resume(returning: ShellResult(exitCode: 127, output: "", error: error.localizedDescription))
-                return
-            }
-
-            Task.detached {
-                let out = String(data: outPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
-                let err = String(data: errPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
-                process.waitUntilExit()
-                continuation.resume(returning: ShellResult(exitCode: process.terminationStatus, output: out, error: err))
-            }
+        do {
+            let result = try await shell.run(
+                [binary] + args,
+                cwd: nil,
+                env: nil,
+                timeout: Self.commandTimeout,
+                stdin: nil
+            )
+            return ShellResult(
+                exitCode: result.exitCode,
+                output: result.stdoutString,
+                error: result.stderrString
+            )
+        } catch {
+            return ShellResult(exitCode: 127, output: "", error: "\(error)")
         }
     }
 }

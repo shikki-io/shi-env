@@ -28,6 +28,19 @@ disabled_rules:
   # them". Replaced by `unreferenced_todo` below: a marker that carries a
   # reference is visible and allowed; one without a reference still blocks.
   - todo
+  # Column alignment is a house style (.swiftformat --disable consecutiveSpaces,
+  # operator ruling). `comma` flags every aligned argument table and has no
+  # option to tolerate it, so `swiftlint --fix` would flatten exactly what the
+  # ruling keeps. SwiftFormat already owns comma spacing: measured, it rewrites
+  # `f(x ,y)` to `f(x, y)` and `[1,2]` to `[1, 2]` and leaves `(a,  b)` aligned.
+  # Measured on shi-design (2026-11-26): 591 of 925 baseline entries were this.
+  - comma
+
+# Same conflict as `comma`, but `colon` has the option: extra spaces AFTER the
+# colon (an aligned `background:     Color.x`) are allowed; a space BEFORE it
+# is still a violation. Measured on shi-design: clears all 105 colon entries.
+colon:
+  flexible_right_spacing: true
 
 # Trailing comma canon: must stay in lockstep with .swiftformat --commas always.
 # Without mandatory_comma: true, swiftlint STRIPS the trailing commas that
@@ -35,8 +48,17 @@ disabled_rules:
 trailing_comma:
   mandatory_comma: true
 
+# empty_count is deliberately NOT enabled. Its `--fix` rewrites `x.count == 0`
+# into `x.isEmpty` WITHOUT type information, so it breaks any type that has
+# `count` but no `isEmpty`. Measured on a fleet repo: the rewrite landed on
+# BM25Index in LocalAnswerEngine, the pre-commit hook reported "Staged Swift
+# files clean", and the uncompilable code was committed -- surfacing a full
+# gate cycle later as BUILD_FAILED with run 0 ms.
+#
+# The rewrite is lint-clean BY CONSTRUCTION (isEmpty is exactly what the rule
+# wants), so no linter can catch it. The hook now compiles after an auto-fix,
+# which closes the class; removing this rule closes the known instance.
 opt_in_rules:
-  - empty_count
   - closure_spacing
   - contains_over_filter_count
   - contains_over_first_not_nil
@@ -60,9 +82,126 @@ excluded:
   - Package.swift
 
 reporter: "xcode"
-baseline: .swiftlint-baseline.json
+
+# NO fleet-wide `baseline:` key. A baseline is a PER-REPO CONTRACT, and
+# declaring one here did two bad things:
+#   · swiftlint warns "Cannot open or read the baseline file" in every repo that
+#     adopted the config without creating one — which the hooks then treated as
+#     a violation and BLOCKED EVERY PUSH (measured 2026-10-03 in ShellKit, right
+#     after it adopted the config).
+#   · it invites "generate a baseline to get the gate to pass". ShikkiMCP#20
+#     arrived with a 272-violation, 114 KB baseline created for exactly that
+#     reason; it had to be cut to 14 entries scoped to one file.
+# A repo that genuinely needs a baseline adds `baseline: .swiftlint-baseline.json`
+# to its own copy, deliberately, and owns shrinking it.
 
 custom_rules:
+
+  # A slash typed inside a string is a path construction the compiler cannot
+  # see and the path layer cannot move. The fleet has the vocabulary —
+  # `ShikkiPaths.pathSeparator` / `.PathSeparator.posix`, `Git.pathSeparator`
+  # for the git and `owner/repo` boundary, `ShikkiTestPaths.scratchRoot(scope:)`
+  # + `appending(path:)` for fixtures, one typed table for host binaries —
+  # so every literal is a second vocabulary. Flagged (string literals only):
+  #   "\(dir)/x"  "a/\(name)"       an interpolation joined with a slash
+  #   "/"                           the separator as a bare literal (`+ "/"`)
+  #   "/tmp/…"  "/Users/…"  "/opt/…" "/private/…" "/var/…" "/srv/…" "/home/…"
+  #                                 a fixture or operator root
+  #   "/bin/…"  "/usr/bin/…"  "/usr/local/bin/…"  "/sbin/…"
+  #                                 a host binary spelled at the call site
+  # Not flagged: comments, URLs (`https://…`), git refs (`feature/x`), relative
+  # repo paths (`Sources/X/Y.swift`), a division `(a + b)/2`, and a display
+  # ratio `"\(passed)/\(total)"` or `"\(score)/100"` — those are not path
+  # constructions; the relative repo paths are the ratchet's business.
+  # The interpolation joins are matched from the literal's OPENING quote and
+  # never across `://`, so `"http://host:\(port)/x"` is a URL, not a join
+  # (2026-11-28: the old regex flagged 6 URLs and 1 ratio in shi-design and no
+  # real path more; measured by running both regexes over the same tree).
+  # A bare `"/"` IS still flagged, compared or not: `path == "/"` is a root
+  # route that belongs to a vocabulary, and a regex cannot tell it from a
+  # lexer's `ch == "/"` — the lexer names its character once instead.
+  # Operator, shikki#1848 (2026-10-24): "each time you see this kind of path
+  # construction you have to fix it! did I need to add a lint policy?" — yes.
+  hardcoded_path_construction:
+    name: "Hardcoded path construction"
+    regex: '("(?:(?!://)[^"\n])*?(?:\\\([^)]*\)/(?![0-9]+")[A-Za-z0-9._-]|[A-Za-z0-9._-]/\\\()|"/"|"/(tmp|private|Users|opt|var|srv|home)(/|")|"/(bin|sbin|usr/(local/)?bin)/)'
+    excluded_match_kinds:
+      - comment
+      - doccomment
+      - comment.mark
+      - comment.url
+    message: "Compose paths from components (ShikkiPaths / Git.pathSeparator / ShikkiTestPaths.scratchRoot + appending(path:), a typed table for host binaries) — never a slash inside a string literal"
+    severity: error
+
+  # Counting directory hops hardcodes the shape of the tree. Two or more
+  # chained `.deletingLastPathComponent()` calls say "my package root is
+  # exactly three levels up from this file" — move the file and it silently
+  # resolves to the wrong root: no error, just a ratchet scanning nothing or a
+  # fixture loader reading an empty directory. Ask the filesystem for a MARKER
+  # instead — `PathResolvers.searchUp(forFile: "Package.swift",
+  # fileSystem: AnchoredFileSystem(anchor: ...))` — which is depth-independent
+  # and already shipped in shikki-plugin-api's `Paths/`.
+  # ONE call is fine and common: the directory containing this file.
+  # The regex tolerates hop comments and whole comment lines BETWEEN the calls
+  # (that is how these chains are always written) but cannot match inside a
+  # comment or a string, because prose separates the two mentions with words
+  # rather than with whitespace or a `//` line. Verified on a fixture carrying
+  # all six shapes: a 3-hop chain with trailing comments, a tight 2-hop chain,
+  # a chain split by a comment LINE — all flagged; a doc comment naming the
+  # call twice, a string naming it twice, and any single call — none flagged.
+  # NO `match_kinds` / `excluded_match_kinds` here, deliberately: measured on
+  # swiftlint 0.65.1, adding EITHER key silences this rule completely (0 of 3
+  # real violations), including the single-line case with no comment in range.
+  # Operator, shikki-plugin-api#30 (2026-10-28): "You don't add an update of
+  # the linter to prevent this kind of code with the #14 you just validated
+  # 30min ago?!" — this is that update.
+  hop_counted_path_resolution:
+    name: "Hop-counted path resolution"
+    regex: '\.deletingLastPathComponent\(\)\s*(?://[^\n]*\n\s*)*\.deletingLastPathComponent\(\)'
+    message: "Chained .deletingLastPathComponent() hardcodes directory depth — ask the filesystem for a marker: PathResolvers.searchUp(forFile:fileSystem:) with AnchoredFileSystem"
+    severity: error
+
+  # A `JSONEncoder()` built at a call site is a second encoder: it carries its
+  # own `outputFormatting`, its own date strategy and its own key strategy, and
+  # none of them are the fleet's. Two call sites that both "just encode JSON"
+  # then disagree about byte order or about whether `workspaceID` is
+  # `workspace_id`, and nothing fails — the drift is silent until a consumer
+  # reads the wrong shape. Foundation's key strategies are not even symmetric:
+  # `workspaceID` encodes to `workspace_id` and decodes back to `workspaceId`,
+  # so a type cannot round-trip its own output (measured, T-JC-07).
+  #
+  # The fleet owns this behind a facade — `JSONCoding` / `ShikkiJSONCodec`
+  # (standard / pretty / canonical / snakeCase), resolved from the DI container
+  # — so there is exactly one answer and a change to it reaches every caller.
+  #
+  # Flagged: `JSONEncoder()`, `JSONDecoder()`, any `JSONSerialization.` member.
+  # Not flagged: comments and doc comments, string literals, a TYPE reference
+  # without construction (`let e: JSONEncoder`, `any TopLevelEncoder`), and the
+  # facade's own accessors (`JSONCoding.standard`).
+  #
+  # THE ONE EXEMPTION a repo may add is the file that DEFINES its codec — it
+  # has to construct the thing it owns. Exempt it by path with the reason, in
+  # that repo's own copy, the way `hop_counted_path_resolution` exempts the
+  # file defining `PathSeparator`. Never by deleting the rule.
+  #
+  # Operator, shikki-plugin-api#30 (2026-10-28): "We need to add also a rules
+  # to never again see this `JSONEncoder()` or `JSONDecoder()` or the
+  # `JSONSerialization.` except in the Core where the abstract system is
+  # define after we need to consume our helper to encode / decode our typed
+  # model not using possible drifting code we are supposed to own behing our
+  # system / facade"
+  json_primitive_outside_the_codec:
+    name: "JSON primitive outside the codec"
+    regex: '\b(JSONEncoder|JSONDecoder)\s*\(\s*\)|\bJSONSerialization\s*\.'
+    excluded_match_kinds:
+      - comment
+      - doccomment
+      - comment.mark
+      - comment.url
+      - string
+    message: "Encode and decode through the fleet codec (JSONCoding / ShikkiJSONCodec), never a bare JSONEncoder()/JSONDecoder()/JSONSerialization — only the file that DEFINES the codec may construct one"
+    severity: error
+
   # A FIXME/TODO is debt with an address. Allowed forms — the reference is the
   # thing a reader can act on later:
   #   FIXME(spec <uuid> W<n>): …      the wave that resolves it

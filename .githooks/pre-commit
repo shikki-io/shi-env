@@ -124,6 +124,10 @@ fi
 # unstaged hunks — silently committing work the author deliberately held back.
 FIXABLE=()
 PARTIAL=()
+# Declared here, not inside the auto-fix branch: under `set -u` an ordinary
+# commit (nothing to fix) would otherwise hit an unbound variable at the build
+# verification below.
+REWRITTEN=()
 for f in "${FILES[@]}"; do
     if [ -n "$(git diff --name-only -- "$f")" ]; then
         PARTIAL+=("$f")
@@ -141,6 +145,9 @@ fi
 # ── Auto-fix the fully-staged files, then re-stage exactly those ─────────────
 if [ "${#FIXABLE[@]}" -gt 0 ]; then
     echo -e "${YELLOW}[pre-commit]${RESET} Auto-fixing ${#FIXABLE[@]} staged Swift file(s)..."
+    # Content hashes BEFORE the rewrite, so the build verification below runs
+    # only on files an auto-fix actually touched (usually none).
+    PRE_FIX_HASHES=($(git hash-object -- "${FIXABLE[@]}"))
     if ! swiftformat "${FIXABLE[@]}" --quiet; then
         echo -e "${RED}${BOLD}[pre-commit] swiftformat failed.${RESET}"
         echo "  Fix the errors above, then re-stage and re-commit."
@@ -152,6 +159,94 @@ if [ "${#FIXABLE[@]}" -gt 0 ]; then
     # Explicit pathspecs only — never `git add -A`, which is what lets stray
     # worktree churn ride into commits.
     git add -- "${FIXABLE[@]}"
+
+    # Which files did the auto-fix actually rewrite? Only those need compiling.
+    # bash 3.2 (macOS system bash) has no associative arrays, so this walks two
+    # indexed arrays in step rather than keying by filename.
+    REWRITTEN=()
+    _i=0
+    for f in "${FIXABLE[@]}"; do
+        if [ "$(git hash-object -- "$f")" != "${PRE_FIX_HASHES[$_i]}" ]; then
+            REWRITTEN+=("$f")
+        fi
+        _i=$((_i + 1))
+    done
+fi
+
+# ── An auto-fix is verified by the COMPILER, never by the linter ─────────────
+#
+# History (2026-11-16, P1 2b2133e9): `swiftlint --fix` applied `empty_count`,
+# rewriting `payload.count == 0` into `payload.isEmpty` on a type that has
+# `count` but NO `isEmpty`. The hook re-staged it, the lint verify below passed,
+# the hook printed "Staged Swift files clean", and uncompilable code was
+# committed. It surfaced a full gate cycle later as BUILD_FAILED, run 0 ms.
+#
+# The lint verify could never have caught it: `isEmpty` is EXACTLY what the rule
+# wants, so the rewrite is lint-clean by construction. Verifying an auto-fix with
+# the tool that produced it checks the tool against itself. Only a compiler is an
+# independent witness.
+#
+# Cost: nothing on an ordinary commit. `REWRITTEN` is empty unless an auto-fix
+# actually changed a file, and then only the owning targets are built.
+if [ "${#REWRITTEN[@]}" -gt 0 ] && [ -z "${FLEET_SKIP_BUILD_VERIFY:-}" ] && [ -f "Package.swift" ]; then
+    echo -e "${YELLOW}[pre-commit]${RESET} Auto-fix rewrote ${#REWRITTEN[@]} file(s) — compiling to verify:"
+    printf '    %s\n' "${REWRITTEN[@]}"
+
+    # Map each rewritten path to its SwiftPM target: Sources/<T>/... or
+    # Tests/<T>/..., at any depth (repos nest under projects/<name>/).
+    # awk, not sed: BSD sed has no `\|` alternation, and this must run on macOS.
+    TARGETS=$(printf '%s\n' "${REWRITTEN[@]}" \
+        | awk -F/ '{for (i = 1; i < NF; i++) if ($i == "Sources" || $i == "Tests") { print $(i + 1); break } }' \
+        | sort -u)
+
+    # `timeout` is GNU coreutils and is not on a stock macOS. Use it when it is
+    # there, and run unbounded when it is not, rather than skipping the check.
+    TIMEOUT_BIN=$(command -v timeout || command -v gtimeout || true)
+    BUILD_FAILED=0
+
+    if [ -z "$TARGETS" ]; then
+        # No target could be derived — build the package rather than skip, since
+        # skipping is exactly the hole this section exists to close.
+        echo -e "    (no SwiftPM target derivable from those paths — building the package)"
+        if [ -n "$TIMEOUT_BIN" ]; then
+            "$TIMEOUT_BIN" 600 swift build >/dev/null 2>&1 || BUILD_FAILED=1
+        else
+            swift build >/dev/null 2>&1 || BUILD_FAILED=1
+        fi
+    else
+        for t in $TARGETS; do
+            echo -e "    swift build --target ${t}"
+            if [ -n "$TIMEOUT_BIN" ]; then
+                "$TIMEOUT_BIN" 600 swift build --target "$t" >/dev/null 2>&1 || BUILD_FAILED=1
+            else
+                swift build --target "$t" >/dev/null 2>&1 || BUILD_FAILED=1
+            fi
+            [ "$BUILD_FAILED" -eq 1 ] && break
+        done
+    fi
+
+    if [ "$BUILD_FAILED" -eq 1 ]; then
+        echo -e "${RED}${BOLD}[pre-commit] The auto-fix produced code that does not compile.${RESET}"
+        echo "  The rewrite is lint-clean, so only this build step can see it."
+        echo "  Your own changes are still staged, together with the rewrite."
+        echo ""
+        echo "  See exactly what was rewritten:"
+        printf '    git diff --cached -- %s\n' "${REWRITTEN[@]}"
+        echo ""
+        echo "  Then either fix the rewrite, or disable the rule that produced it"
+        echo "  in ${CONFIG} (a rule whose --fix changes SEMANTICS does not belong"
+        echo "  in opt_in_rules — see the empty_count note there)."
+        echo ""
+        echo "  Re-run the build yourself for the full error:"
+        if [ -z "$TARGETS" ]; then echo "    swift build"; else
+            for t in $TARGETS; do echo "    swift build --target ${t}"; done
+        fi
+        echo ""
+        echo "  Bypass (emergency only, and say so in the PR):"
+        echo "    FLEET_SKIP_BUILD_VERIFY=1 git commit ..."
+        exit 1
+    fi
+    echo -e "${GREEN}[pre-commit]${RESET} Auto-fixed file(s) still compile."
 fi
 
 # ── Verify — same commands and severity as pre-push ──────────────────────────
@@ -166,10 +261,28 @@ if [ -n "$FORMAT_OUT" ]; then
 fi
 
 LINT_OUT=$(swiftlint lint --strict --quiet --config "$CONFIG" "${FILES[@]}" 2>&1 || true)
+# A TOOL DIAGNOSTIC IS NOT A CODE VIOLATION.
+#
+# This used to be `if [ -n "$LINT_OUT" ]` — ANY output failed the push. swiftlint
+# writes its own diagnostics to the same stream, e.g.
+#   warning: Cannot open or read the baseline file at path '.swiftlint-baseline.json'.
+# so a repo that adopted the fleet config without creating a baseline could not
+# push AT ALL, and the "violation" printed was a message about a missing file.
+# Measured 2026-10-03 in ShellKit immediately after it adopted the config.
+#
+# A real violation under `reporter: "xcode"` is `path:line:col: error|warning:`.
+# A tool diagnostic has no file:line:col. Both are still PRINTED — the operator
+# should see the warning — but only the former blocks.
+LINT_VIOLATIONS=$(printf '%s\n' "$LINT_OUT" | grep -E '^.+:[0-9]+:[0-9]+: (error|warning):' || true)
 if [ -n "$LINT_OUT" ]; then
-    echo -e "${RED}${BOLD}[pre-commit] SwiftLint violations:${RESET}"
-    echo "$LINT_OUT"
-    FAILED=1
+    if [ -n "$LINT_VIOLATIONS" ]; then
+        echo -e "${RED}${BOLD}[pre-commit] SwiftLint violations:${RESET}"
+        echo "$LINT_VIOLATIONS"
+        FAILED=1
+    else
+        echo -e "${YELLOW}[pre-commit] swiftlint diagnostics (not blocking):${RESET}"
+        echo "$LINT_OUT"
+    fi
 fi
 
 # ── Notice — referenced pending markers ──────────────────────────────────────
@@ -202,6 +315,13 @@ if [ -n "$NOTICES" ]; then
     printf '  addressed by: %s\n' "$NOTICE_REFS"
 fi
 if [ "${#INCLUDED[@]}" -gt 0 ]; then
+    # `grep` exits 1 when it matches NOTHING, and under `set -euo pipefail`
+    # that non-zero status propagates out of the pipeline and `set -e` kills
+    # the hook — so a repo with zero pending markers (the healthy case) could
+    # not commit or push at all, with no message. Measured 2026-10-03 in
+    # ShikkiMCP: "silently killed the hook, blocking all pushes".
+    # Only that exit 1 is expected: exit 2 or more is a real scan error and
+    # fails the hook.
     NOTICE_TOTAL=$({
         rc=0
         grep -rnE "$NOTICE_RE" --include='*.swift' -- "${INCLUDED[@]}" || rc=$?

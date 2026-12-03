@@ -51,6 +51,23 @@ struct SubprocessStdinNullDeviceTests {
         return path.path
     }
 
+    /// Reads the verdict a detached probe writes to `path`, waiting up to
+    /// `timeout` for it to appear.
+    ///
+    /// `TimedSubprocess.spawn` returns as soon as the child is launched and
+    /// never waits for it, so the file is the only completion signal.
+    /// Returns nil if the probe reported nothing in time.
+    private func awaitVerdict(at path: String, timeout: TimeInterval) async -> StdinVerdict? {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if let text = try? String(contentsOfFile: path, encoding: .utf8), !text.isEmpty {
+                return StdinVerdict(rawValue: text)
+            }
+            try? await Task.sleep(nanoseconds: 50_000_000)
+        }
+        return nil
+    }
+
     /// Runs `body` with this process's fd 0 pointing at a readable regular
     /// file, restoring the original descriptor afterwards.
     private func withNonNullStdin<T>(_ body: () async throws -> T) async throws -> T {
@@ -92,19 +109,10 @@ struct SubprocessStdinNullDeviceTests {
             _ = try await TimedSubprocess.shared.spawn([probe])
         }
 
-        // spawn() deliberately does not wait, so poll for the verdict.
-        var raw: String?
-        let deadline = Date().addingTimeInterval(10)
-        while Date() < deadline {
-            if let text = try? String(contentsOfFile: verdictPath, encoding: .utf8), !text.isEmpty {
-                raw = text
-                break
-            }
-            try await Task.sleep(nanoseconds: 50_000_000)
-        }
-
-        let text = try #require(raw, "the probe never reported a verdict")
-        let verdict = try #require(StdinVerdict(rawValue: text))
+        let verdict = try #require(
+            await awaitVerdict(at: verdictPath, timeout: 10),
+            "the probe never reported a verdict"
+        )
         #expect(verdict == .null, "TimedSubprocess.spawn leaked the parent's stdin to the child")
     }
 

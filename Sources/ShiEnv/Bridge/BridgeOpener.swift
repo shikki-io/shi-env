@@ -138,6 +138,7 @@ public actor TimedSubprocess {
         let proc = Process()
         proc.executableURL = URL(fileURLWithPath: args[0])
         proc.arguments = Array(args.dropFirst())
+        proc.standardInput = FileHandle.nullDevice
 
         do {
             try proc.run()
@@ -217,6 +218,7 @@ public actor BridgeOpener {
         let cmd: [String] = [
             "/usr/bin/ssh",
             "-N",
+            "-n",
             "-i", sshKeyPath,
             "-L", "\(bridgeEntry.local_port):127.0.0.1:\(bridgeEntry.remote_port)",
             "\(ssh.user)@\(manifest.provider.host)"
@@ -283,6 +285,7 @@ public struct PortChecker: Sendable {
         proc.executableURL = URL(fileURLWithPath: "/usr/sbin/lsof")
         proc.arguments = ["-nP", "-iTCP:\(port)", "-sTCP:LISTEN"]
         let pipe = Pipe()
+        proc.standardInput = FileHandle.nullDevice
         proc.standardOutput = pipe
         proc.standardError = Pipe()
         do {
@@ -308,6 +311,7 @@ public struct SystemURLOpener: URLOpenerProtocol, Sendable {
         let proc = Process()
         proc.executableURL = URL(fileURLWithPath: "/usr/bin/open")
         proc.arguments = [urlString]
+        proc.standardInput = FileHandle.nullDevice
         try? proc.run()
     }
 }

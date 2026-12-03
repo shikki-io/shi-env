@@ -32,6 +32,7 @@ public struct BridgeStatus: Sendable {
         proc.executableURL = URL(fileURLWithPath: "/usr/sbin/lsof")
         proc.arguments = ["-nP", "-iTCP", "-sTCP:LISTEN"]
         let pipe = Pipe()
+        proc.standardInput = FileHandle.nullDevice
         proc.standardOutput = pipe
         proc.standardError = Pipe()
         do {
@@ -51,6 +52,7 @@ public struct BridgeStatus: Sendable {
         proc.executableURL = URL(fileURLWithPath: "/usr/sbin/lsof")
         proc.arguments = ["-nP", "-iTCP:\(port)", "-sTCP:LISTEN"]
         let pipe = Pipe()
+        proc.standardInput = FileHandle.nullDevice
         proc.standardOutput = pipe
         proc.standardError = Pipe()
         do {

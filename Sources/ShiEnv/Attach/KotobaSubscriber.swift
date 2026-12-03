@@ -88,6 +88,7 @@ public final class KotobaSubscriber: Sendable {
         proc.arguments = args
 
         let outPipe = Pipe()
+        proc.standardInput = FileHandle.nullDevice
         proc.standardOutput = outPipe
         proc.standardError = Pipe()
 
@@ -152,6 +153,7 @@ public final class KotobaSubscriber: Sendable {
         proc.executableURL = which
         proc.arguments = [HostBinary.kotoba.rawValue]
         let pipe = Pipe()
+        proc.standardInput = FileHandle.nullDevice
         proc.standardOutput = pipe
         proc.standardError = Pipe()
         proc.terminationHandler = { _ in }

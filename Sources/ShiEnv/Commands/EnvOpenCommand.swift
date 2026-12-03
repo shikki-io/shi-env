@@ -146,6 +146,7 @@ public struct EnvOpenCommand: Sendable {
             let process = Process()
             process.executableURL = URL(fileURLWithPath: args[0])
             process.arguments = Array(args.dropFirst())
+            process.standardInput = FileHandle.nullDevice
             process.terminationHandler = { proc in
                 continuation.resume(returning: proc.terminationStatus)
             }

@@ -4,3 +4,9 @@
 *.swp
 .DS_Store
 Package.resolved
+
+# kagami run output — evidence lives in ~/.kagami/history.db, never in the tree
+.kagami/runs/
+.kagami/tmp/
+.kagami/history.db
+.kagami/scopes.toml

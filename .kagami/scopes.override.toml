@@ -1,0 +1,23 @@
+# shi-env kagami scopes (bootstrapped 2026-12-03 with the inherited-stdin fix).
+# This repository declared no scopes before, so `kagami test` reported
+# "No scopes declared" and every gate on it was a non-result.
+
+[[scopes]]
+name = "SubprocessStdin"
+language = "swift"
+package_path = "."
+type_patterns = ["SubprocessStdinNullDeviceTests"]
+test_file_patterns = ["**/Tests/ShiEnvTests/SubprocessStdinNullDeviceTests.swift"]
+timeout_seconds = 300
+expected_test_min = 3
+description = "Every non-interactive launcher hands its child /dev/null on fd 0. Run: kagami test --scope SubprocessStdin --strict"
+
+[[scopes]]
+name = "ShiEnvAll"
+language = "swift"
+package_path = "."
+type_patterns = ["ShiEnvTests"]
+test_file_patterns = ["**/Tests/ShiEnvTests/**/*.swift"]
+timeout_seconds = 900
+expected_test_min = 100
+description = "Whole ShiEnvTests target. Run: kagami test --scope ShiEnvAll --strict"

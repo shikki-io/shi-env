@@ -53,6 +53,7 @@ struct BridgeRegistryTests {
         // Spawn a process, record it, wait for it to exit, then verify it's pruned.
         let proc = Process()
         proc.executableURL = URL(fileURLWithPath: "/usr/bin/true")
+        proc.standardInput = FileHandle.nullDevice
         try proc.run()
         let deadPid = proc.processIdentifier
         proc.waitUntilExit()

@@ -247,6 +247,7 @@ public actor TimedSSHExecutor: SSHExecutorProtocol {
     ) async throws -> String {
         let args: [String] = [
             "/usr/bin/ssh",
+            "-n",
             "-i", sshKeyPath,
             "-o", "StrictHostKeyChecking=yes",
             "-o", "ServerAliveInterval=10",
@@ -284,6 +285,7 @@ public actor TimedSSHExecutor: SSHExecutorProtocol {
 
             let outPipe = Pipe()
             let errPipe = Pipe()
+            proc.standardInput = FileHandle.nullDevice
             proc.standardOutput = outPipe
             proc.standardError = errPipe
 

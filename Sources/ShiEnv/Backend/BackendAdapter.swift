@@ -244,6 +244,7 @@ public struct LocalBackend: BackendAdapter {
 
             let outPipe = Pipe()
             let errPipe = Pipe()
+            process.standardInput = FileHandle.nullDevice
             process.standardOutput = outPipe
             process.standardError = errPipe
 
@@ -363,7 +364,7 @@ public struct RemoteSshBackend: BackendAdapter {
 
     private func sshRun(_ command: String) async throws -> SshResult {
         return try await withCheckedThrowingContinuation { continuation in
-            var args = ["/usr/bin/ssh"]
+            var args = ["/usr/bin/ssh", "-n"]
             if let keyPath = sshKeyPath { args += ["-i", keyPath] }
             args += ["-o", "BatchMode=yes", "-o", "ConnectTimeout=10",
                      "\(sshUser)@\(host)", command]
@@ -374,6 +375,7 @@ public struct RemoteSshBackend: BackendAdapter {
 
             let outPipe = Pipe()
             let errPipe = Pipe()
+            process.standardInput = FileHandle.nullDevice
             process.standardOutput = outPipe
             process.standardError = errPipe
 

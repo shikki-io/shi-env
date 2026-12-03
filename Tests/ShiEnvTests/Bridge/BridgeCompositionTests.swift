@@ -36,12 +36,13 @@ struct BridgeCompositionTests {
         let expectedArgs = [
             "/usr/bin/ssh",
             "-N",
+            "-n",
             "-i", "<key-path>", // would be resolved by SecretsBroker
             "-L", "9091:127.0.0.1:8091",
             "jeo@92.134.242.73"
         ]
-        #expect(expectedArgs[5] == "9091:127.0.0.1:8091")
-        #expect(expectedArgs[6] == "\(ssh!.user)@\(manifest.provider.host)")
+        #expect(expectedArgs[6] == "9091:127.0.0.1:8091")
+        #expect(expectedArgs[7] == "\(ssh!.user)@\(manifest.provider.host)")
 
         // 5. open_path drives browser open
         #expect(bridge?.open_path == "/_/")

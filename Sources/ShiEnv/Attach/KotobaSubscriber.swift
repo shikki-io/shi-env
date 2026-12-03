@@ -78,6 +78,7 @@ public final class KotobaSubscriber: @unchecked Sendable {
         proc.arguments = args
 
         let outPipe = Pipe()
+        proc.standardInput = FileHandle.nullDevice
         proc.standardOutput = outPipe
         proc.standardError = Pipe()
 
@@ -151,6 +152,7 @@ public final class KotobaSubscriber: @unchecked Sendable {
         proc.executableURL = URL(fileURLWithPath: "/usr/bin/which")
         proc.arguments = ["kotoba"]
         let pipe = Pipe()
+        proc.standardInput = FileHandle.nullDevice
         proc.standardOutput = pipe
         proc.standardError = Pipe()
         proc.terminationHandler = { _ in }

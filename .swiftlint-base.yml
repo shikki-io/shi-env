@@ -1,16 +1,20 @@
-# synced from obyw-one/shi-archi lint/swiftlint-base.yml sha256=391adcfc2779a2b67348393b676b018fef7ae0714abd9c1772d3ce58824ff002
+# synced from obyw-one/shi-archi lint/swiftlint-base.yml sha256=37e23dcf3567c53ca976b57bfcf50afd43a95f8ec3f32b7fe00e9673fbdf2328
 # Fleet base lint rules: the quality floor every Swift project shares.
 # A project adds or overrides rules in its own config and keeps its own baselines; it never edits this file in place.
 only_rules:
   - custom_rules
-included:
-  - Sources
-  - Tests
+# No `included:` list: every Swift file in the repository is linted, wherever it lives.
 excluded:
   - .build
   - "**/.build"
   - .swiftpm
   - "**/.swiftpm"
+  - DerivedData
+  - "**/DerivedData"
+  - Pods
+  - "**/Pods"
+  - "**/checkouts"
+  - "**/node_modules"
 reporter: "xcode"
 
 custom_rules:

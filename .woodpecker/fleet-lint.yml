@@ -1,0 +1,15 @@
+# Synced from obyw-one/shi-archi lint/fleet-lint.woodpecker.yml — never edit the copy.
+when:
+  - event: [pull_request, manual]
+  - event: push
+    branch: [main, develop]
+
+labels:
+  platform: linux/amd64
+
+steps:
+  fleet-lint:
+    image: ghcr.io/realm/swiftlint:0.65.1
+    commands:
+      # [Ss]: some repositories already keep their scripts in `Scripts/`, and Linux is case-sensitive.
+      - bash [Ss]cripts/fleet-lint.sh

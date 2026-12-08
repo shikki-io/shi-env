@@ -1,0 +1,120 @@
+# synced from obyw-one/shi-archi lint/swiftlint-base.yml sha256=391adcfc2779a2b67348393b676b018fef7ae0714abd9c1772d3ce58824ff002
+# Fleet base lint rules: the quality floor every Swift project shares.
+# A project adds or overrides rules in its own config and keeps its own baselines; it never edits this file in place.
+only_rules:
+  - custom_rules
+included:
+  - Sources
+  - Tests
+excluded:
+  - .build
+  - "**/.build"
+  - .swiftpm
+  - "**/.swiftpm"
+reporter: "xcode"
+
+custom_rules:
+  test_package_root_from_file_path:
+    name: "Package root from #filePath"
+    regex: '#file(?:Path)?\b[\s\S]{0,120}?\.deletingLastPathComponent\(\)'
+    message: "A root is resolved from the manifest, never by counting components off #filePath — use the project's test-path source of truth (a packageRoot() helper)"
+    severity: error
+
+  unchecked_sendable_annotation:
+    name: "@unchecked Sendable"
+    regex: '@unchecked\s+Sendable'
+    excluded_match_kinds:
+      - comment
+      - doccomment
+      - comment.mark
+      - comment.url
+      - string
+    message: "@unchecked Sendable turns the checker off — use immutable `let` state, an actor, or Mutex / OSAllocatedUnfairLock for a leaf value"
+    severity: error
+
+  untyped_wire_dictionary:
+    name: "Untyped wire dictionary"
+    regex: '\[\s*String\s*:\s*Any\s*\??\s*\]'
+    excluded_match_kinds:
+      - comment
+      - doccomment
+      - comment.mark
+      - comment.url
+      - string
+    message: "Declare one Codable type per wire shape — [String: Any] spells its keys at every call site and casts the values back by hand"
+    severity: error
+
+  try_optional_fabricated_fallback:
+    name: "try? with a fabricated fallback"
+    regex: '\btry\?[^\n]{0,200}\?\?'
+    excluded_match_kinds:
+      - comment
+      - doccomment
+      - comment.mark
+      - comment.url
+    message: "try? ?? fabricates the value the failure denied you — let the error surface, or do/catch where the default is a stated decision"
+    severity: error
+
+  hardcoded_path_construction:
+    name: "Hardcoded path construction"
+    regex: '("(?:(?!://)[^"\n])*?(?:\\\([^)]*\)/(?![0-9]+")[A-Za-z0-9._-]|[A-Za-z0-9._-]/\\\()|"/"|"/(tmp|private|Users|opt|var|srv|home)(/|")|"/(bin|sbin|usr/(local/)?bin)/|(?<=appending\(path: )"[^"\n]*/[^"\n]*"|(?<=appending\(component: )"[^"\n]*/[^"\n]*")'
+    excluded_match_kinds:
+      - comment
+      - doccomment
+      - comment.mark
+      - comment.url
+    message: "Compose paths from components (the project's path source of truth + appending(path:), a typed table for host binaries) — never a slash inside a string literal"
+    severity: error
+
+  deprecated_path_component_api:
+    name: "Deprecated path component API"
+    regex: '\bappend(?:ing)?PathComponent\b'
+    excluded_match_kinds:
+      - comment
+      - doccomment
+      - comment.mark
+      - comment.url
+      - string
+    message: "appendingPathComponent is deprecated — use appending(path:) or appending(components:) on URL"
+    severity: error
+
+  prose_line_comment:
+    name: "Narration comment"
+    regex: '//(?!/)[ \t]*(?:W\d+(?:\.\d+)*[a-z]?\b|Spec:|Owner:|Rev(?:ision)?[ :]\d|[Ss]pec [0-9a-f]{8}\b)'
+    match_kinds:
+      - comment
+    message: "A comment does not narrate a spec id, wave, owner or revision — that belongs in the PR body and @db"
+    severity: warning
+
+  hardcoded_nats_subject:
+    name: "Hardcoded NATS subject"
+    regex: '(?<!label: )"shikki\.(?:[a-z0-9_*>-]|\\\([^)"]*\))+\.(?:[a-z0-9_*>.-]|\\\([^)"]*\))*"'
+    excluded_match_kinds:
+      - comment
+      - doccomment
+      - comment.mark
+      - comment.url
+    message: "A NATS subject comes from the typed subject builder, never a literal"
+    severity: error
+
+  hardcoded_shikki_home:
+    name: "Hardcoded shikki home"
+    regex: '"(?:[^"\n]*/)?\.shikki(?:/[^"\n]*)?"'
+    excluded_match_kinds:
+      - comment
+      - doccomment
+      - comment.mark
+      - comment.url
+    message: "The shikki home comes from the path source of truth, never a spelled .shikki"
+    severity: error
+
+  raw_env_key:
+    name: "Raw environment key"
+    regex: '(?:environment\[\s*"[A-Z][A-Z0-9_]*"|getenv\(\s*"[A-Z][A-Z0-9_]*"|setenv\(\s*"[A-Z][A-Z0-9_]*")'
+    excluded_match_kinds:
+      - comment
+      - doccomment
+      - comment.mark
+      - comment.url
+    message: "An environment variable name is a case on a typed key, never a literal at the call site"
+    severity: error

@@ -1,0 +1,16 @@
+# Synced from obyw-one/shi-archi lint/fleet-lint.workflow.yml — never edit the copy.
+name: fleet-lint
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+permissions:
+  contents: read
+jobs:
+  fleet-lint:
+    runs-on: ubuntu-latest
+    container: ghcr.io/realm/swiftlint:0.65.1
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./scripts/fleet-lint.sh

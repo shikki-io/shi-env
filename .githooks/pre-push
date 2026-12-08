@@ -17,6 +17,9 @@
 
 set -euo pipefail
 
+# Fleet rules (obyw-one/shi-archi): the whole tree against the baseline.
+"$(git rev-parse --show-toplevel)/scripts/fleet-lint.sh" || exit 1
+
 BOLD="\033[1m"; RED="\033[31m"; YELLOW="\033[33m"; GREEN="\033[32m"; CYAN="\033[36m"; RESET="\033[0m"
 ZERO="0000000000000000000000000000000000000000"
 

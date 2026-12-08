@@ -13,4 +13,5 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - run: ./scripts/fleet-lint.sh
+      # [Ss]: some repositories already keep their scripts in `Scripts/`, and Linux is case-sensitive.
+      - run: bash [Ss]cripts/fleet-lint.sh

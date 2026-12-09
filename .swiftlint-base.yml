@@ -1,4 +1,4 @@
-# synced from obyw-one/shi-archi lint/swiftlint-base.yml sha256=37e23dcf3567c53ca976b57bfcf50afd43a95f8ec3f32b7fe00e9673fbdf2328
+# synced from obyw-one/shi-archi lint/swiftlint-base.yml sha256=c047209c886db866fde6040db6878dcabef37709520de0dd4d4b8c5ba51a27ce
 # Fleet base lint rules: the quality floor every Swift project shares.
 # A project adds or overrides rules in its own config and keeps its own baselines; it never edits this file in place.
 only_rules:
@@ -88,6 +88,14 @@ custom_rules:
     match_kinds:
       - comment
     message: "A comment does not narrate a spec id, wave, owner or revision — that belongs in the PR body and @db"
+    severity: warning
+
+  line_comment_not_doc:
+    name: "Prose comment in code"
+    regex: '//(?!/)(?![ \t]*(?:\n|$|MARK:|swiftlint:|WHY:|TODO\([^)\n]+\)|FIXME\([^)\n]+\)|swift-tools-version|periphery:|sourcery:|shi-doctor:|[a-z][a-z0-9-]*-exempt:|Copyright|SPDX-License-Identifier|Licensed))(?:(?<=^(?:[ ]{8,60}|\t{2,15})[^\n]{0,200})|(?<=^[ \t]{0,60}[^\s/][^\n]{0,200})|(?=[^\n]*(?:\n[ \t]*//[^\n]*)*\n[ \t]*[^\s/]))'
+    match_kinds:
+      - comment
+    message: "Inside a body the code speaks: delete the comment, move what documents the API into the /// header, or keep one line as // WHY: for genuinely complex code (planned rework is TODO(<ticket>): or FIXME(<ticket>):)"
     severity: warning
 
   hardcoded_nats_subject:

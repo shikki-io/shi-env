@@ -1,3 +1,4 @@
+import CoreKit
 import Foundation
 
 // MARK: - AttachSession
@@ -26,10 +27,9 @@ public final class AttachSession: @unchecked Sendable {
         case closed(exitCode: Int32)
     }
 
-    private let stateLock = NSLock()
-    private var _state: State = .idle
+    private let lockedState = LockedState<State>(.idle)
     public var state: State {
-        stateLock.withLock { _state }
+        lockedState.withLock { $0 }
     }
 
     // MARK: Components
@@ -112,7 +112,7 @@ public final class AttachSession: @unchecked Sendable {
     // MARK: - Private
 
     private func setState(_ newState: State) {
-        stateLock.withLock { _state = newState }
+        lockedState.withLock { $0 = newState }
         onStateChange?(newState)
     }
 

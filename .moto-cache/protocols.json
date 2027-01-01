@@ -1,0 +1,122 @@
+[
+  {
+    "conformers" : [
+      "MockConvergeRecordPersistor"
+    ],
+    "file" : "Sources\/ShiEnv\/Apply\/ConvergeOrchestrator.swift",
+    "methods" : [
+      "func save(record: ConvergeRecord) async throws\n",
+      "func load(host: String, limit: Int) async throws -> [ConvergeRecord]"
+    ],
+    "module" : "ShiEnv",
+    "name" : "ConvergeRecordPersistorProtocol"
+  },
+  {
+    "conformers" : [
+      "MockNATSEmitter"
+    ],
+    "file" : "Sources\/ShiEnv\/Apply\/ConvergeOrchestrator.swift",
+    "methods" : [
+      "func publish(subject: String, payload: Data) async throws\n"
+    ],
+    "module" : "ShiEnv",
+    "name" : "NATSEventEmitterProtocol"
+  },
+  {
+    "conformers" : [
+      "HTTPKurmaClient",
+      "MockKurmaClient",
+      "FailingKurmaClient"
+    ],
+    "file" : "Sources\/ShiEnv\/Apply\/KurmaMonitorRegistrar.swift",
+    "methods" : [
+      "func registerMonitor(_ monitor: KurmaMonitor) async throws\n",
+      "func deregisterMonitor(slug: String) async throws\n",
+      "func isRegistered(slug: String) async throws -> Bool"
+    ],
+    "module" : "ShiEnv",
+    "name" : "KurmaClientProtocol"
+  },
+  {
+    "conformers" : [
+      "TimedSSHExecutor",
+      "MockSSHExecutor"
+    ],
+    "file" : "Sources\/ShiEnv\/Apply\/RemoteManagedServiceImpl.swift",
+    "methods" : [
+      "func run(host: String, user: String, command: String) async throws -> String",
+      "func run(host: String, user: String, command: String, timeout: TimeInterval) async throws -> String"
+    ],
+    "module" : "ShiEnv",
+    "name" : "SSHExecutorProtocol"
+  },
+  {
+    "conformers" : [
+      "ProductionSecretsResolver",
+      "MockSecretsResolver"
+    ],
+    "file" : "Sources\/ShiEnv\/Apply\/ShiSecretsInjector.swift",
+    "methods" : [
+      "func resolve(uri: String) async throws -> String",
+      "func resolveSSHKeyPath(uri: String) async throws -> String"
+    ],
+    "module" : "ShiEnv",
+    "name" : "SecretsResolverProtocol"
+  },
+  {
+    "conformers" : [
+
+    ],
+    "file" : "Sources\/ShiEnv\/Attach\/KotobaSubscriber.swift",
+    "methods" : [
+      "func kotobaSubscriber(_ subscriber: KotobaSubscriber, didReceiveEvent event: String, on subject: String)\n",
+      "func kotobaSubscriber(_ subscriber: KotobaSubscriber, didChangeState state: KotobaSubscriptionState)\n"
+    ],
+    "module" : "ShiEnv",
+    "name" : "KotobaSubscriberDelegate"
+  },
+  {
+    "conformers" : [
+      "LocalBackend",
+      "RemoteSshBackend",
+      "MockBackend",
+      "TrackingBackend"
+    ],
+    "file" : "Sources\/ShiEnv\/Backend\/BackendAdapter.swift",
+    "methods" : [
+      "func start(service: String, serviceEntry: ServiceEntry, dryRun: Bool) async throws -> BackendResult",
+      "func stop(service: String, serviceEntry: ServiceEntry, dryRun: Bool) async throws -> BackendResult",
+      "func restart(service: String, serviceEntry: ServiceEntry, dryRun: Bool) async throws -> BackendResult",
+      "func status(service: String, serviceEntry: ServiceEntry) async throws -> ServiceStatus",
+      "func logs(service: String, serviceEntry: ServiceEntry, follow: Bool) async throws -> String",
+      "func plan(service: String, serviceEntry: ServiceEntry, action: BackendAction) -> PlannedAction"
+    ],
+    "module" : "ShiEnv",
+    "name" : "BackendAdapter"
+  },
+  {
+    "conformers" : [
+      "ProductionBridgeSecretsBroker",
+      "MockSecretsBroker",
+      "FailingSecretsBroker"
+    ],
+    "file" : "Sources\/ShiEnv\/Bridge\/BridgeOpener.swift",
+    "methods" : [
+      "func resolveSSHKeyPath(_ ref: String) async throws -> String"
+    ],
+    "module" : "ShiEnv",
+    "name" : "SecretsBrokerProtocol"
+  },
+  {
+    "conformers" : [
+      "SystemURLOpener",
+      "MockURLOpener"
+    ],
+    "file" : "Sources\/ShiEnv\/Bridge\/BridgeOpener.swift",
+    "methods" : [
+      "func open(_ urlString: String) async\n"
+    ],
+    "module" : "ShiEnv",
+    "name" : "URLOpenerProtocol"
+  }
+]

@@ -1,0 +1,30 @@
+[
+  {
+    "description" : "Typed error enums conforming to Error\/LocalizedError",
+    "example" : "enum ApplyError: Error, LocalizedError, Sendable {\n    case dryRunRequired(host: String)\n    case applyRequiresConfirmation(host: String)\n    case allFlagRequiresConfirmation\n    case missingSSHConfig(host: String)\n    case noServicesFound(host: String)\n\n    public var errorDescription: String? {\n   ... }",
+    "files" : [
+      "Sources\/ShiEnv\/Apply\/ConvergeOrchestrator.swift",
+      "Sources\/ShiEnv\/Apply\/KurmaMonitorRegistrar.swift",
+      "Sources\/ShiEnv\/Apply\/RemoteManagedServiceImpl.swift",
+      "Sources\/ShiEnv\/Attach\/AttachOrchestrator.swift",
+      "Sources\/ShiEnv\/Bridge\/BridgeOpener.swift",
+      "Sources\/ShiEnv\/Bridge\/ManifestLoader.swift",
+      "Sources\/ShiEnv\/Commands\/EnvGenerateCommand.swift",
+      "Sources\/ShiEnv\/Local\/CaddyTrustChecker.swift",
+      "Sources\/ShiEnv\/Schema\/InheritanceResolver.swift",
+      "Tests\/ShiEnvTests\/Apply\/MockSSHExecutor.swift"
+    ],
+    "name" : "error_pattern"
+  },
+  {
+    "description" : "Mock types with call tracking and shouldThrow injection",
+    "example" : "final class MockSSHExecutor: SSHExecutorProtocol, @unchecked Sendable {\n\n    \/\/ Recorded calls: (host, user, command)\n    private(set) var calls: [(host: String, user: String, command: String)] = []\n\n    \/\/ Canned responses: command-prefix → output\n    private var respon ... }",
+    "files" : [
+      "Tests\/ShiEnvTests\/Apply\/MockSSHExecutor.swift",
+      "Tests\/ShiEnvTests\/Bridge\/BridgeOpenerTests.swift",
+      "Tests\/ShiEnvTests\/EnvStatusCommandTests.swift",
+      "Tests\/ShiEnvTests\/Local\/LocalEnvStarterTests.swift"
+    ],
+    "name" : "mock_pattern"
+  }
+]

@@ -1,0 +1,46 @@
+{
+  "builder" : "shikki@0.3.0",
+  "built_at" : "2026-09-01T14:23:31Z",
+  "files" : {
+    "api_surface" : {
+      "path" : "api-surface.json",
+      "sha256" : "eac77293825609c8623d54cdd4d93431770898341f9d56ba351a54c5d207f2e7"
+    },
+    "dependencies" : {
+      "path" : "dependencies.json",
+      "sha256" : "5e8843e71c27ea223b2c949e3e85a8a10bb6dad9e23d4102f4a0fb3530c553af"
+    },
+    "package" : {
+      "path" : "package.json",
+      "sha256" : "39066f7621d17d881d68d8fe0e442fda7fefc1a2019e402153f1ace633638f99"
+    },
+    "patterns" : {
+      "path" : "patterns.json",
+      "sha256" : "333dcc70113844a9b0e298364501e7fee9a2641f36f536ff31e8c1e237b06536"
+    },
+    "protocols" : {
+      "path" : "protocols.json",
+      "sha256" : "a227cacb2dc0f11609f431d8a1f30b96f68eacdef6b3cdf8bb0aee3151a56020"
+    },
+    "tests" : {
+      "path" : "tests.json",
+      "sha256" : "1bb853489fda015d87395151931b6dcf36c67bc312bf60fccad1ad673f2a3e53"
+    },
+    "types" : {
+      "path" : "types.json",
+      "sha256" : "6989d724245df26a12f1f4823a50e63c5d718e31cb5224bb9fe71f474c0fff7c"
+    }
+  },
+  "git_branch" : "agent\/shi-env-5-remote-apply-w1-2026-06-01",
+  "git_commit" : "6d7db6526a76568dee1f01d5480d7b80a6b30c85",
+  "language" : "swift",
+  "project" : "shi-env",
+  "schema_version" : 1,
+  "stats" : {
+    "protocols" : 9,
+    "source_files" : 54,
+    "test_count" : 261,
+    "total_cache_tokens" : 28945,
+    "types" : 234
+  }
+}

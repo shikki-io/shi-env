@@ -1,0 +1,18 @@
+{
+  "ShiEnv" : [
+    "CryptoKit",
+    "Foundation",
+    "ShiSecretsClient",
+    "ShiSecretsKit",
+    "ShikkiPluginAPI"
+  ],
+  "ShiEnvTests" : [
+    "Foundation",
+    "ShiSecretsKit",
+    "Testing",
+    "XCTest"
+  ],
+  "unknown" : [
+    "PackageDescription"
+  ]
+}

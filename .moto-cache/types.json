@@ -1,0 +1,6067 @@
+[
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Codable",
+      "Sendable",
+      "Equatable"
+    ],
+    "fields" : [
+      "workspace",
+      "project",
+      "environment",
+      "providerKind",
+      "host",
+      "serviceCount",
+      "manifestPath",
+      "inheritsFrom",
+      "lastEventTs",
+      "dotAddress"
+    ],
+    "file" : "Sources\/ShiEnv\/Aggregator\/MotoEnvironmentIndex.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "EnvIndexEntry"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Codable",
+      "Sendable"
+    ],
+    "fields" : [
+      "schemaVersion",
+      "generatedAt",
+      "entries"
+    ],
+    "file" : "Sources\/ShiEnv\/Aggregator\/MotoEnvironmentIndex.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "MotoEnvIndex"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+
+    ],
+    "fields" : [
+      "shikkiRoot",
+      "indexURL",
+      "data",
+      "encoder",
+      "dir",
+      "tmpURL",
+      "entries",
+      "fm",
+      "workspaceDirs",
+      "workspace",
+      "projectsDir",
+      "projectDirs",
+      "project",
+      "motoFile",
+      "envEntries",
+      "index",
+      "content",
+      "lines",
+      "currentEnvName",
+      "blockProps",
+      "envName",
+      "manifestPath",
+      "inheritsFrom",
+      "lastEventTs",
+      "providerKind",
+      "host",
+      "serviceCount",
+      "manifestURL",
+      "manifest",
+      "trimmed",
+      "inner",
+      "parts",
+      "key",
+      "value"
+    ],
+    "file" : "Sources\/ShiEnv\/Aggregator\/MotoEnvironmentIndex.swift",
+    "isPublic" : true,
+    "kind" : "actor",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "MotoEnvironmentIndex"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable",
+      "Equatable"
+    ],
+    "fields" : [
+      "remoteSHA",
+      "remotePath",
+      "isPresent"
+    ],
+    "file" : "Sources\/ShiEnv\/Apply\/CaddyfileSyncer.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "CaddyfileState"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+
+    ],
+    "fields" : [
+      "executor",
+      "remotePath",
+      "output",
+      "sha",
+      "desiredSHA",
+      "remoteSHA",
+      "detail",
+      "state",
+      "planned",
+      "tmpPath",
+      "b64Content",
+      "data",
+      "digest"
+    ],
+    "file" : "Sources\/ShiEnv\/Apply\/CaddyfileSyncer.swift",
+    "isPublic" : true,
+    "kind" : "actor",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "CaddyfileSyncer"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable",
+      "Equatable"
+    ],
+    "fields" : [
+      "dryRun",
+      "apply",
+      "yes",
+      "all",
+      "iKnowWhatImDoing",
+      "jsonOutput",
+      "targetHost",
+      "env"
+    ],
+    "file" : "Sources\/ShiEnv\/Apply\/ConvergeOrchestrator.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "ApplyOptions"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Codable",
+      "Sendable"
+    ],
+    "fields" : [
+      "host",
+      "hasDryRun",
+      "lastDryRunAt",
+      "lastApplyAt"
+    ],
+    "file" : "Sources\/ShiEnv\/Apply\/ConvergeOrchestrator.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "HostApplyHistory"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Error",
+      "LocalizedError",
+      "Sendable"
+    ],
+    "fields" : [
+      "errorDescription",
+      "h"
+    ],
+    "file" : "Sources\/ShiEnv\/Apply\/ConvergeOrchestrator.swift",
+    "isPublic" : true,
+    "kind" : "enum",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "ApplyError"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+
+    ],
+    "fields" : [
+      "shikkiRoot",
+      "sanitized",
+      "file",
+      "data",
+      "json",
+      "history"
+    ],
+    "file" : "Sources\/ShiEnv\/Apply\/ConvergeOrchestrator.swift",
+    "isPublic" : true,
+    "kind" : "actor",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "ApplyHistory"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+
+    ],
+    "fields" : [
+      "shikkiRoot",
+      "secretsResolver",
+      "recordPersistor",
+      "natsEmitter",
+      "applyHistory",
+      "kurmaClient",
+      "executorFactory",
+      "hasPriorRun",
+      "ssh",
+      "sshKeyPath",
+      "executor",
+      "plans",
+      "services",
+      "svcManifest",
+      "impl",
+      "probeDict",
+      "currentState",
+      "plan",
+      "results",
+      "result",
+      "state",
+      "record",
+      "subject",
+      "eventPayload",
+      "executedSteps",
+      "serviceEntry",
+      "injector",
+      "strategy",
+      "pkg",
+      "ver",
+      "mgr",
+      "unit",
+      "syncer",
+      "slug",
+      "monitor",
+      "registrar",
+      "allSucceeded",
+      "width",
+      "border",
+      "statusTag",
+      "detail",
+      "out",
+      "allOk"
+    ],
+    "file" : "Sources\/ShiEnv\/Apply\/ConvergeOrchestrator.swift",
+    "isPublic" : true,
+    "kind" : "actor",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "ConvergeOrchestrator"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable",
+      "Equatable"
+    ],
+    "fields" : [
+      "serviceName",
+      "systemdState",
+      "dpkgVersion",
+      "caddyfileSHA",
+      "kurmaRegistered",
+      "secretsInjected",
+      "metadata"
+    ],
+    "file" : "Sources\/ShiEnv\/Apply\/ConvergePlan.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "RemoteServiceState"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable",
+      "Equatable",
+      "Codable"
+    ],
+    "fields" : [
+      "kind",
+      "status",
+      "description",
+      "detail"
+    ],
+    "file" : "Sources\/ShiEnv\/Apply\/ConvergePlan.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "ConvergeStep"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable",
+      "Equatable",
+      "Codable"
+    ],
+    "fields" : [
+      "serviceName",
+      "host",
+      "steps",
+      "plannedAt",
+      "isAligned",
+      "actionableSteps"
+    ],
+    "file" : "Sources\/ShiEnv\/Apply\/ConvergePlan.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "ConvergePlan"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable",
+      "Equatable",
+      "Codable"
+    ],
+    "fields" : [
+      "serviceName",
+      "host",
+      "steps",
+      "wasDryRun",
+      "completedAt",
+      "succeeded"
+    ],
+    "file" : "Sources\/ShiEnv\/Apply\/ConvergePlan.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "ConvergeResult"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable",
+      "Equatable",
+      "Codable"
+    ],
+    "fields" : [
+      "id",
+      "host",
+      "env",
+      "results",
+      "wasDryRun",
+      "completedAt",
+      "triggeredBy"
+    ],
+    "file" : "Sources\/ShiEnv\/Apply\/ConvergePlan.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "ConvergeRecord"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "String",
+      "Sendable",
+      "Equatable",
+      "CaseIterable",
+      "Codable"
+    ],
+    "fields" : [
+
+    ],
+    "file" : "Sources\/ShiEnv\/Apply\/ConvergePlan.swift",
+    "isPublic" : true,
+    "kind" : "enum",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "ConvergeStepKind"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "String",
+      "Sendable",
+      "Equatable",
+      "Codable"
+    ],
+    "fields" : [
+
+    ],
+    "file" : "Sources\/ShiEnv\/Apply\/ConvergePlan.swift",
+    "isPublic" : true,
+    "kind" : "enum",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "ConvergeStepStatus"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable",
+      "Equatable"
+    ],
+    "fields" : [
+      "installedVersion",
+      "status",
+      "isInstalled"
+    ],
+    "file" : "Sources\/ShiEnv\/Apply\/DpkgPackageManager.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "DpkgPackageState"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+
+    ],
+    "fields" : [
+      "executor",
+      "output",
+      "parts",
+      "version",
+      "t",
+      "status",
+      "currentVer",
+      "state",
+      "planned"
+    ],
+    "file" : "Sources\/ShiEnv\/Apply\/DpkgPackageManager.swift",
+    "isPublic" : true,
+    "kind" : "actor",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "DpkgPackageManager"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable",
+      "Equatable",
+      "Codable"
+    ],
+    "fields" : [
+      "slug",
+      "name",
+      "url",
+      "type",
+      "interval",
+      "maxRetries"
+    ],
+    "file" : "Sources\/ShiEnv\/Apply\/KurmaMonitorRegistrar.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "KurmaMonitor"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Error",
+      "LocalizedError",
+      "Sendable"
+    ],
+    "fields" : [
+      "errorDescription",
+      "slug",
+      "code"
+    ],
+    "file" : "Sources\/ShiEnv\/Apply\/KurmaMonitorRegistrar.swift",
+    "isPublic" : true,
+    "kind" : "enum",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "KurmaError"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "KurmaClientProtocol"
+    ],
+    "fields" : [
+      "adminEndpoint",
+      "apiToken",
+      "url",
+      "request",
+      "httpResponse",
+      "json",
+      "encoder",
+      "code"
+    ],
+    "file" : "Sources\/ShiEnv\/Apply\/KurmaMonitorRegistrar.swift",
+    "isPublic" : true,
+    "kind" : "actor",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "HTTPKurmaClient"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+
+    ],
+    "fields" : [
+      "client",
+      "isRegistered",
+      "planned"
+    ],
+    "file" : "Sources\/ShiEnv\/Apply\/KurmaMonitorRegistrar.swift",
+    "isPublic" : true,
+    "kind" : "actor",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "KurmaMonitorRegistrar"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable",
+      "Equatable"
+    ],
+    "fields" : [
+      "name",
+      "systemdUnit",
+      "dpkgPackage",
+      "dpkgVersion",
+      "manageCaddyfile",
+      "kurmaSlug",
+      "secretsRefs"
+    ],
+    "file" : "Sources\/ShiEnv\/Apply\/RemoteManagedServiceImpl.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "ServiceManifest"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable",
+      "Equatable"
+    ],
+    "fields" : [
+
+    ],
+    "file" : "Sources\/ShiEnv\/Apply\/RemoteManagedServiceImpl.swift",
+    "isPublic" : true,
+    "kind" : "enum",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "SshAuth"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Error",
+      "LocalizedError",
+      "Sendable"
+    ],
+    "fields" : [
+      "errorDescription",
+      "h",
+      "c",
+      "code",
+      "err",
+      "t",
+      "e",
+      "ref"
+    ],
+    "file" : "Sources\/ShiEnv\/Apply\/RemoteManagedServiceImpl.swift",
+    "isPublic" : true,
+    "kind" : "enum",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "SSHError"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "RemoteManagedService"
+    ],
+    "fields" : [
+      "host",
+      "sshUser",
+      "manifest",
+      "executor",
+      "result",
+      "unit",
+      "output",
+      "pkg",
+      "steps",
+      "secretsStatus",
+      "desiredVer",
+      "currentVer",
+      "dpkgStatus",
+      "isActive",
+      "slug"
+    ],
+    "file" : "Sources\/ShiEnv\/Apply\/RemoteManagedServiceImpl.swift",
+    "isPublic" : true,
+    "kind" : "actor",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "RemoteManagedServiceImpl"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "SSHExecutorProtocol"
+    ],
+    "fields" : [
+      "sshKeyPath",
+      "defaultTimeout",
+      "args",
+      "capture",
+      "first",
+      "proc",
+      "outPipe",
+      "errPipe",
+      "data",
+      "output",
+      "errData",
+      "errMsg"
+    ],
+    "file" : "Sources\/ShiEnv\/Apply\/RemoteManagedServiceImpl.swift",
+    "isPublic" : true,
+    "kind" : "actor",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "TimedSSHExecutor"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable",
+      "Equatable"
+    ],
+    "fields" : [
+
+    ],
+    "file" : "Sources\/ShiEnv\/Apply\/ShiSecretsInjector.swift",
+    "isPublic" : true,
+    "kind" : "enum",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "SecretInjectionStrategy"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "SecretsResolverProtocol"
+    ],
+    "fields" : [
+      "brokerClient",
+      "parsedURI",
+      "override",
+      "value",
+      "tmpPath",
+      "data"
+    ],
+    "file" : "Sources\/ShiEnv\/Apply\/ShiSecretsInjector.swift",
+    "isPublic" : true,
+    "kind" : "actor",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "ProductionSecretsResolver"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+
+    ],
+    "fields" : [
+      "resolver",
+      "executor",
+      "names",
+      "unit",
+      "dropinLines",
+      "dropinContent",
+      "dropinDir",
+      "dropinPath",
+      "escapedContent"
+    ],
+    "file" : "Sources\/ShiEnv\/Apply\/ShiSecretsInjector.swift",
+    "isPublic" : true,
+    "kind" : "actor",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "ShiSecretsInjector"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable",
+      "Equatable"
+    ],
+    "fields" : [
+      "activeState",
+      "subState",
+      "enabled",
+      "isActive"
+    ],
+    "file" : "Sources\/ShiEnv\/Apply\/SystemdServiceManager.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "SystemdUnitState"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+
+    ],
+    "fields" : [
+      "executor",
+      "activeOutput",
+      "lines",
+      "activeState",
+      "subState",
+      "unitFileState",
+      "state",
+      "planned"
+    ],
+    "file" : "Sources\/ShiEnv\/Apply\/SystemdServiceManager.swift",
+    "isPublic" : true,
+    "kind" : "actor",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "SystemdServiceManager"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "shikkiRoot",
+      "provider",
+      "kotoba",
+      "requestedTier",
+      "ssh",
+      "sshConfig",
+      "sshProcess",
+      "kotobaSubscriber",
+      "session",
+      "code",
+      "tierOrder",
+      "requestedIdx",
+      "declaredIdx",
+      "proc",
+      "args",
+      "cwd"
+    ],
+    "file" : "Sources\/ShiEnv\/Attach\/AttachOrchestrator.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "AttachOrchestrator"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Error",
+      "LocalizedError"
+    ],
+    "fields" : [
+      "errorDescription",
+      "host",
+      "requested",
+      "available"
+    ],
+    "file" : "Sources\/ShiEnv\/Attach\/AttachOrchestrator.swift",
+    "isPublic" : true,
+    "kind" : "enum",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "AttachError"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "@unchecked"
+    ],
+    "fields" : [
+      "stateLock",
+      "_state",
+      "state",
+      "sshProcess",
+      "kotobaSubscriber",
+      "onStateChange",
+      "kotoba",
+      "session"
+    ],
+    "file" : "Sources\/ShiEnv\/Attach\/AttachSession.swift",
+    "isPublic" : true,
+    "kind" : "class",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "AttachSession"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+
+    ],
+    "file" : "Sources\/ShiEnv\/Attach\/AttachSession.swift",
+    "isPublic" : true,
+    "kind" : "enum",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "State"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "@unchecked"
+    ],
+    "fields" : [
+      "subject",
+      "streams",
+      "delegate",
+      "process",
+      "stateLock",
+      "_state",
+      "state",
+      "kotobaPath",
+      "reason",
+      "proc",
+      "args",
+      "outPipe",
+      "self",
+      "handle",
+      "buffer",
+      "chunk",
+      "newline",
+      "lineData",
+      "line",
+      "candidates",
+      "pipe",
+      "output"
+    ],
+    "file" : "Sources\/ShiEnv\/Attach\/KotobaSubscriber.swift",
+    "isPublic" : true,
+    "kind" : "class",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "KotobaSubscriber"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+
+    ],
+    "file" : "Sources\/ShiEnv\/Attach\/KotobaSubscriber.swift",
+    "isPublic" : true,
+    "kind" : "enum",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "KotobaSubscriptionState"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "host",
+      "serviceName",
+      "action",
+      "success",
+      "output",
+      "error"
+    ],
+    "file" : "Sources\/ShiEnv\/Backend\/BackendAdapter.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "BackendResult"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "host",
+      "serviceName",
+      "action",
+      "description"
+    ],
+    "file" : "Sources\/ShiEnv\/Backend\/BackendAdapter.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "PlannedAction"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable",
+      "Codable"
+    ],
+    "fields" : [
+      "name",
+      "status",
+      "probePath",
+      "probeLatencyMs",
+      "detail"
+    ],
+    "file" : "Sources\/ShiEnv\/Backend\/BackendAdapter.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "ServiceStatus"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "runDir",
+      "safeHost",
+      "record",
+      "data"
+    ],
+    "file" : "Sources\/ShiEnv\/Backend\/BackendAdapter.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "DryRunHistory"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "BackendAdapter"
+    ],
+    "fields" : [
+      "host",
+      "unit",
+      "result",
+      "probes",
+      "firstProbe",
+      "port",
+      "baseURL",
+      "probeURL",
+      "start",
+      "url",
+      "latency",
+      "statusCode",
+      "isGreen",
+      "args",
+      "exitCode",
+      "output",
+      "error",
+      "process",
+      "outPipe",
+      "errPipe",
+      "out",
+      "err"
+    ],
+    "file" : "Sources\/ShiEnv\/Backend\/BackendAdapter.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "LocalBackend"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+
+    ],
+    "fields" : [
+      "exitCode",
+      "output",
+      "error"
+    ],
+    "file" : "Sources\/ShiEnv\/Backend\/BackendAdapter.swift",
+    "isPublic" : false,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "ShellResult"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "BackendAdapter"
+    ],
+    "fields" : [
+      "host",
+      "sshUser",
+      "sshKeyPath",
+      "unit",
+      "result",
+      "probes",
+      "firstProbe",
+      "port",
+      "curlCmd",
+      "start",
+      "latency",
+      "code",
+      "isGreen",
+      "active",
+      "cmd",
+      "exitCode",
+      "output",
+      "error",
+      "args",
+      "keyPath",
+      "process",
+      "outPipe",
+      "errPipe",
+      "out",
+      "err"
+    ],
+    "file" : "Sources\/ShiEnv\/Backend\/BackendAdapter.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "RemoteSshBackend"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+
+    ],
+    "fields" : [
+      "exitCode",
+      "output",
+      "error"
+    ],
+    "file" : "Sources\/ShiEnv\/Backend\/BackendAdapter.swift",
+    "isPublic" : false,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "SshResult"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "String",
+      "Sendable"
+    ],
+    "fields" : [
+
+    ],
+    "file" : "Sources\/ShiEnv\/Backend\/BackendAdapter.swift",
+    "isPublic" : true,
+    "kind" : "enum",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "BackendAction"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+
+    ],
+    "fields" : [
+      "ssh"
+    ],
+    "file" : "Sources\/ShiEnv\/Backend\/BackendAdapter.swift",
+    "isPublic" : true,
+    "kind" : "enum",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "BackendFactory"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable",
+      "Equatable"
+    ],
+    "fields" : [
+      "service",
+      "bridge",
+      "parts"
+    ],
+    "file" : "Sources\/ShiEnv\/Bridge\/BridgeOpener.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "BridgeAddress"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable",
+      "Equatable",
+      "Codable"
+    ],
+    "fields" : [
+      "pid",
+      "localPort",
+      "addr",
+      "openedAt"
+    ],
+    "file" : "Sources\/ShiEnv\/Bridge\/BridgeOpener.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "BridgeHandle"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "SecretsBrokerProtocol",
+      "Sendable"
+    ],
+    "fields" : [
+      "resolver"
+    ],
+    "file" : "Sources\/ShiEnv\/Bridge\/BridgeOpener.swift",
+    "isPublic" : false,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "ProductionBridgeSecretsBroker"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "pid",
+      "terminate"
+    ],
+    "file" : "Sources\/ShiEnv\/Bridge\/BridgeOpener.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "SpawnedProcess"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "proc",
+      "pipe",
+      "data"
+    ],
+    "file" : "Sources\/ShiEnv\/Bridge\/BridgeOpener.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "PortChecker"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "URLOpenerProtocol",
+      "Sendable"
+    ],
+    "fields" : [
+      "proc"
+    ],
+    "file" : "Sources\/ShiEnv\/Bridge\/BridgeOpener.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "SystemURLOpener"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "String",
+      "CodingKey"
+    ],
+    "fields" : [
+
+    ],
+    "file" : "Sources\/ShiEnv\/Bridge\/BridgeOpener.swift",
+    "isPublic" : false,
+    "kind" : "enum",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "CodingKeys"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Error",
+      "LocalizedError"
+    ],
+    "fields" : [
+      "errorDescription",
+      "s",
+      "b",
+      "ref",
+      "p",
+      "t",
+      "e"
+    ],
+    "file" : "Sources\/ShiEnv\/Bridge\/BridgeOpener.swift",
+    "isPublic" : true,
+    "kind" : "enum",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "BridgeError"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+
+    ],
+    "fields" : [
+      "shared",
+      "proc",
+      "pid",
+      "terminate",
+      "deadline"
+    ],
+    "file" : "Sources\/ShiEnv\/Bridge\/BridgeOpener.swift",
+    "isPublic" : true,
+    "kind" : "actor",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "TimedSubprocess"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+
+    ],
+    "fields" : [
+      "secretsBroker",
+      "portChecker",
+      "urlOpener",
+      "registry",
+      "service",
+      "bridges",
+      "bridgeEntry",
+      "ssh",
+      "sshKeyPath",
+      "cmd",
+      "spawned",
+      "capturedPid",
+      "capturedTerminate",
+      "portReady",
+      "handle",
+      "path",
+      "urlString",
+      "deadline"
+    ],
+    "file" : "Sources\/ShiEnv\/Bridge\/BridgeOpener.swift",
+    "isPublic" : true,
+    "kind" : "actor",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "BridgeOpener"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+
+    ],
+    "fields" : [
+      "bridgesDir",
+      "dest",
+      "tmp",
+      "encoder",
+      "data",
+      "contents",
+      "decoder",
+      "handles",
+      "handle",
+      "all"
+    ],
+    "file" : "Sources\/ShiEnv\/Bridge\/BridgeRegistry.swift",
+    "isPublic" : true,
+    "kind" : "actor",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "BridgeRegistry"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable",
+      "Equatable"
+    ],
+    "fields" : [
+      "port",
+      "pid",
+      "command"
+    ],
+    "file" : "Sources\/ShiEnv\/Bridge\/BridgeStatus.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "ListeningPortInfo"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "proc",
+      "pipe",
+      "data",
+      "output",
+      "results",
+      "lines",
+      "fields",
+      "command",
+      "pid",
+      "name",
+      "portStr",
+      "port"
+    ],
+    "file" : "Sources\/ShiEnv\/Bridge\/BridgeStatus.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "BridgeStatus"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "shikkiRoot",
+      "indexActor",
+      "index",
+      "manifestURL",
+      "data",
+      "directURL"
+    ],
+    "file" : "Sources\/ShiEnv\/Bridge\/ManifestLoader.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "ManifestLoader"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Error",
+      "LocalizedError"
+    ],
+    "fields" : [
+      "errorDescription",
+      "env"
+    ],
+    "file" : "Sources\/ShiEnv\/Bridge\/ManifestLoader.swift",
+    "isPublic" : true,
+    "kind" : "enum",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "ManifestLoaderError"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "registry",
+      "addr",
+      "handle",
+      "waited",
+      "step"
+    ],
+    "file" : "Sources\/ShiEnv\/Commands\/BridgeCloseCommand.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "BridgeCloseCommand"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Codable"
+    ],
+    "fields" : [
+      "service",
+      "bridge",
+      "localPort",
+      "remotePort",
+      "openPath",
+      "description"
+    ],
+    "file" : "Sources\/ShiEnv\/Commands\/BridgeListCommand.swift",
+    "isPublic" : false,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "BridgeRow"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "env",
+      "jsonOutput",
+      "manifestLoader",
+      "manifest",
+      "services",
+      "rows",
+      "bridges",
+      "encoder",
+      "data",
+      "s",
+      "col",
+      "header",
+      "line"
+    ],
+    "file" : "Sources\/ShiEnv\/Commands\/BridgeListCommand.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "BridgeListCommand"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "env",
+      "jsonOutput"
+    ],
+    "file" : "Sources\/ShiEnv\/Commands\/BridgeListCommand.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "Options"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "env",
+      "noBrowser",
+      "manifestLoader",
+      "opener",
+      "bridgeAddr",
+      "manifest",
+      "handle",
+      "err",
+      "bridgeEntry",
+      "localPath",
+      "checkInterval"
+    ],
+    "file" : "Sources\/ShiEnv\/Commands\/BridgeOpenCommand.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "BridgeOpenCommand"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "env",
+      "noBrowser"
+    ],
+    "file" : "Sources\/ShiEnv\/Commands\/BridgeOpenCommand.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "Options"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "registry",
+      "status",
+      "handles",
+      "col",
+      "header",
+      "isListening",
+      "listeningMark",
+      "addrStr",
+      "line"
+    ],
+    "file" : "Sources\/ShiEnv\/Commands\/BridgeStatusCommand.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "BridgeStatusCommand"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+
+    ],
+    "fields" : [
+      "dryRun",
+      "apply",
+      "yes",
+      "all",
+      "iKnowWhatImDoing",
+      "jsonOutput",
+      "target",
+      "env",
+      "shikkiRoot",
+      "orchestrator",
+      "host",
+      "applyOptions",
+      "buffer",
+      "results",
+      "encoder",
+      "data",
+      "json",
+      "allOk",
+      "err"
+    ],
+    "file" : "Sources\/ShiEnv\/Commands\/EnvApplyCommand.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "EnvApplyCommand"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable",
+      "Equatable"
+    ],
+    "fields" : [
+      "dryRun",
+      "apply",
+      "yes",
+      "all",
+      "iKnowWhatImDoing",
+      "jsonOutput",
+      "target",
+      "env"
+    ],
+    "file" : "Sources\/ShiEnv\/Commands\/EnvApplyCommand.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "Options"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "TextOutputStream"
+    ],
+    "fields" : [
+      "buffer"
+    ],
+    "file" : "Sources\/ShiEnv\/Commands\/EnvApplyCommand.swift",
+    "isPublic" : false,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "BufferedOutputStream"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "clockSyncTier",
+      "shikkiRoot",
+      "indexActor",
+      "index",
+      "entries",
+      "entry",
+      "manifestURL",
+      "data",
+      "manifest",
+      "orchestrator",
+      "attachError"
+    ],
+    "file" : "Sources\/ShiEnv\/Commands\/EnvAttachCommand.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "EnvAttachCommand"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "clockSyncTier"
+    ],
+    "file" : "Sources\/ShiEnv\/Commands\/EnvAttachCommand.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "Options"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "shikkiRoot",
+      "indexActor",
+      "index",
+      "bindings",
+      "baseScreen",
+      "screen",
+      "parts",
+      "entryParts"
+    ],
+    "file" : "Sources\/ShiEnv\/Commands\/EnvCommand.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "EnvCommand"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+
+    ],
+    "fields" : [
+      "jsonOutput",
+      "limit",
+      "persistor",
+      "records",
+      "encoder",
+      "data",
+      "json",
+      "mode",
+      "svcCount",
+      "okCount",
+      "icon"
+    ],
+    "file" : "Sources\/ShiEnv\/Commands\/EnvConvergeHistoryCommand.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "EnvConvergeHistoryCommand"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable",
+      "Equatable"
+    ],
+    "fields" : [
+      "jsonOutput",
+      "limit"
+    ],
+    "file" : "Sources\/ShiEnv\/Commands\/EnvConvergeHistoryCommand.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "Options"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "kind",
+      "field",
+      "left",
+      "right",
+      "shikkiRoot",
+      "parts",
+      "envDir",
+      "manifestURL",
+      "data",
+      "manifest",
+      "parentName",
+      "parentURL",
+      "parentData",
+      "parent",
+      "catalogue",
+      "entries",
+      "lhsServices",
+      "rhsServices",
+      "allServiceNames",
+      "lhsSvc",
+      "rhsSvc",
+      "lhsPorts",
+      "rhsPorts",
+      "allPortNames",
+      "lv",
+      "rv",
+      "lhsRefs",
+      "rhsRefs",
+      "allRefKeys",
+      "lhs",
+      "rhs"
+    ],
+    "file" : "Sources\/ShiEnv\/Commands\/EnvDiffCommand.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "EnvDiffCommand"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable",
+      "Equatable"
+    ],
+    "fields" : [
+      "kind",
+      "field",
+      "left",
+      "right"
+    ],
+    "file" : "Sources\/ShiEnv\/Commands\/EnvDiffCommand.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "DiffEntry"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "String",
+      "Sendable"
+    ],
+    "fields" : [
+
+    ],
+    "file" : "Sources\/ShiEnv\/Commands\/EnvDiffCommand.swift",
+    "isPublic" : true,
+    "kind" : "enum",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "Kind"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "dryRun",
+      "apply",
+      "jsonOutput",
+      "shikkiRoot",
+      "indexActor",
+      "index",
+      "entries",
+      "history",
+      "results",
+      "manifestURL",
+      "data",
+      "manifest",
+      "backend",
+      "isDryRun",
+      "plan",
+      "result"
+    ],
+    "file" : "Sources\/ShiEnv\/Commands\/EnvDownCommand.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "EnvDownCommand"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "dryRun",
+      "apply",
+      "jsonOutput"
+    ],
+    "file" : "Sources\/ShiEnv\/Commands\/EnvDownCommand.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "Options"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "subcommand",
+      "envAddress",
+      "apply",
+      "skipPerTenant",
+      "jsonOutput",
+      "shikkiRoot",
+      "manifest",
+      "gen",
+      "opts",
+      "result",
+      "entries",
+      "data",
+      "str",
+      "obj",
+      "caddyPath",
+      "parts",
+      "base"
+    ],
+    "file" : "Sources\/ShiEnv\/Commands\/EnvGenerateCommand.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "EnvGenerateCommand"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "subcommand",
+      "envAddress",
+      "apply",
+      "skipPerTenant",
+      "jsonOutput"
+    ],
+    "file" : "Sources\/ShiEnv\/Commands\/EnvGenerateCommand.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "Options"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Error",
+      "LocalizedError"
+    ],
+    "fields" : [
+      "errorDescription",
+      "a",
+      "p"
+    ],
+    "file" : "Sources\/ShiEnv\/Commands\/EnvGenerateCommand.swift",
+    "isPublic" : true,
+    "kind" : "enum",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "EnvGenerateError"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "strict",
+      "jsonOutput",
+      "shikkiRoot",
+      "linter",
+      "manifest",
+      "findings",
+      "json",
+      "d",
+      "field",
+      "data",
+      "str",
+      "errorFindings"
+    ],
+    "file" : "Sources\/ShiEnv\/Commands\/EnvLintCommand.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "EnvLintCommand"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "strict",
+      "jsonOutput"
+    ],
+    "file" : "Sources\/ShiEnv\/Commands\/EnvLintCommand.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "Options"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "jsonOutput",
+      "tenantsOnly",
+      "operatingAgency",
+      "sourceAgency",
+      "clientType",
+      "indexActor",
+      "index",
+      "encoder",
+      "data",
+      "col",
+      "header",
+      "sep",
+      "row"
+    ],
+    "file" : "Sources\/ShiEnv\/Commands\/EnvListCommand.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "EnvListCommand"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "jsonOutput",
+      "tenantsOnly",
+      "operatingAgency",
+      "sourceAgency",
+      "clientType"
+    ],
+    "file" : "Sources\/ShiEnv\/Commands\/EnvListCommand.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "Options"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "follow",
+      "jsonOutput",
+      "lines",
+      "shikkiRoot",
+      "indexActor",
+      "index",
+      "entries",
+      "entry",
+      "manifestURL",
+      "data",
+      "manifest",
+      "backend",
+      "addrParts",
+      "requestedService",
+      "servicesToQuery",
+      "svcName",
+      "svcEntry",
+      "output"
+    ],
+    "file" : "Sources\/ShiEnv\/Commands\/EnvLogsCommand.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "EnvLogsCommand"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "follow",
+      "jsonOutput",
+      "lines"
+    ],
+    "file" : "Sources\/ShiEnv\/Commands\/EnvLogsCommand.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "Options"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "dryRun",
+      "sourceRoot",
+      "destinationRoot",
+      "jsonOutput",
+      "shikkiRoot",
+      "syncer",
+      "destRoot",
+      "syncOpts",
+      "results",
+      "obj",
+      "d",
+      "detail",
+      "data",
+      "str",
+      "prefix",
+      "icon",
+      "copied",
+      "skipped"
+    ],
+    "file" : "Sources\/ShiEnv\/Commands\/EnvMirrorCommand.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "EnvMirrorCommand"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "dryRun",
+      "sourceRoot",
+      "destinationRoot",
+      "jsonOutput"
+    ],
+    "file" : "Sources\/ShiEnv\/Commands\/EnvMirrorCommand.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "Options"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "jsonOutput",
+      "shikkiRoot",
+      "indexActor",
+      "index",
+      "entries",
+      "entry",
+      "manifestURL",
+      "data",
+      "manifest",
+      "addrParts",
+      "serviceName",
+      "svcName",
+      "serviceEntry",
+      "firstService",
+      "adminBridge",
+      "port",
+      "host",
+      "path",
+      "url",
+      "shiPath",
+      "localURL",
+      "process",
+      "candidates"
+    ],
+    "file" : "Sources\/ShiEnv\/Commands\/EnvOpenCommand.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "EnvOpenCommand"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "jsonOutput"
+    ],
+    "file" : "Sources\/ShiEnv\/Commands\/EnvOpenCommand.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "Options"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+
+    ],
+    "fields" : [
+      "jsonOutput",
+      "shikkiRoot",
+      "ssh",
+      "sshKeyPath",
+      "executor",
+      "services",
+      "probeResults",
+      "svcManifest",
+      "impl",
+      "state",
+      "encoder",
+      "data",
+      "json"
+    ],
+    "file" : "Sources\/ShiEnv\/Commands\/EnvProbeCommand.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "EnvProbeCommand"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable",
+      "Equatable"
+    ],
+    "fields" : [
+      "jsonOutput"
+    ],
+    "file" : "Sources\/ShiEnv\/Commands\/EnvProbeCommand.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "Options"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "dryRun",
+      "apply",
+      "jsonOutput",
+      "shikkiRoot",
+      "indexActor",
+      "index",
+      "entries",
+      "history",
+      "results",
+      "manifestURL",
+      "data",
+      "manifest",
+      "backend",
+      "isDryRun",
+      "plan",
+      "result"
+    ],
+    "file" : "Sources\/ShiEnv\/Commands\/EnvRestartCommand.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "EnvRestartCommand"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "dryRun",
+      "apply",
+      "jsonOutput"
+    ],
+    "file" : "Sources\/ShiEnv\/Commands\/EnvRestartCommand.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "Options"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "workingDir",
+      "shikkiRoot",
+      "indexActor",
+      "index",
+      "entries",
+      "entry",
+      "manifestURL",
+      "data",
+      "manifest",
+      "ssh",
+      "proc",
+      "args",
+      "cwd"
+    ],
+    "file" : "Sources\/ShiEnv\/Commands\/EnvShellCommand.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "EnvShellCommand"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "workingDir"
+    ],
+    "file" : "Sources\/ShiEnv\/Commands\/EnvShellCommand.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "Options"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "jsonOutput",
+      "shikkiRoot",
+      "parts",
+      "projectDir",
+      "envDir",
+      "manifestURL",
+      "data",
+      "manifest",
+      "catalogue",
+      "parentName",
+      "parentURL",
+      "parentData",
+      "parent",
+      "resolver",
+      "resolved",
+      "jsonData",
+      "lines",
+      "services",
+      "ports",
+      "clients"
+    ],
+    "file" : "Sources\/ShiEnv\/Commands\/EnvShowCommand.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "EnvShowCommand"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "jsonOutput"
+    ],
+    "file" : "Sources\/ShiEnv\/Commands\/EnvShowCommand.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "Options"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "jsonOutput",
+      "env",
+      "workspace",
+      "project",
+      "services",
+      "shikkiRoot",
+      "indexActor",
+      "index",
+      "entries",
+      "allResults",
+      "manifestURL",
+      "data",
+      "manifest",
+      "backend",
+      "serviceStatuses",
+      "status",
+      "encoder",
+      "dot",
+      "latency"
+    ],
+    "file" : "Sources\/ShiEnv\/Commands\/EnvStatusCommand.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "EnvStatusCommand"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "jsonOutput"
+    ],
+    "file" : "Sources\/ShiEnv\/Commands\/EnvStatusCommand.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "Options"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Codable",
+      "Sendable"
+    ],
+    "fields" : [
+      "env",
+      "workspace",
+      "project",
+      "services"
+    ],
+    "file" : "Sources\/ShiEnv\/Commands\/EnvStatusCommand.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "EnvStatusResult"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "dryRun",
+      "apply",
+      "jsonOutput",
+      "shikkiRoot",
+      "indexActor",
+      "index",
+      "entries",
+      "history",
+      "results",
+      "manifestURL",
+      "data",
+      "manifest",
+      "backend",
+      "isDryRun",
+      "plan",
+      "result",
+      "encoder"
+    ],
+    "file" : "Sources\/ShiEnv\/Commands\/EnvUpCommand.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "EnvUpCommand"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "dryRun",
+      "apply",
+      "jsonOutput"
+    ],
+    "file" : "Sources\/ShiEnv\/Commands\/EnvUpCommand.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "Options"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "serviceName",
+      "version",
+      "status",
+      "kurmaMonitored",
+      "kind",
+      "service",
+      "message",
+      "suggestion",
+      "localManifest",
+      "prodManifest",
+      "driftItems",
+      "exitCode",
+      "lines",
+      "svcLabel",
+      "s",
+      "localStateProvider",
+      "prodStateProvider",
+      "localMigrationCount",
+      "prodMigrationCount",
+      "items",
+      "localServices",
+      "prodServices",
+      "localEntry",
+      "prodPorts",
+      "localPorts",
+      "localPort",
+      "localState",
+      "prodState",
+      "ls",
+      "ps",
+      "pv",
+      "lv",
+      "prodClients",
+      "localClients",
+      "localCount",
+      "prodCount",
+      "missing",
+      "port",
+      "markerPath",
+      "running",
+      "dir",
+      "img",
+      "parts"
+    ],
+    "file" : "Sources\/ShiEnv\/Diff\/RuntimeDriftDetector.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "RuntimeDriftDetector"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "serviceName",
+      "version",
+      "status",
+      "kurmaMonitored"
+    ],
+    "file" : "Sources\/ShiEnv\/Diff\/RuntimeDriftDetector.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "ServiceState"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "kind",
+      "service",
+      "message",
+      "suggestion"
+    ],
+    "file" : "Sources\/ShiEnv\/Diff\/RuntimeDriftDetector.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "DriftItem"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "localManifest",
+      "prodManifest",
+      "driftItems",
+      "exitCode",
+      "lines",
+      "svcLabel",
+      "s"
+    ],
+    "file" : "Sources\/ShiEnv\/Diff\/RuntimeDriftDetector.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "DriftReport"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "String",
+      "Sendable"
+    ],
+    "fields" : [
+
+    ],
+    "file" : "Sources\/ShiEnv\/Diff\/RuntimeDriftDetector.swift",
+    "isPublic" : true,
+    "kind" : "enum",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "Kind"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "PluginDoctorRegistrar",
+      "Sendable"
+    ],
+    "fields" : [
+      "checkName",
+      "severity",
+      "scanRoot",
+      "files",
+      "findings",
+      "fixCount",
+      "changed",
+      "rootPath",
+      "filePath",
+      "results",
+      "fm",
+      "enumerator",
+      "url",
+      "relPath",
+      "lower",
+      "content",
+      "lines",
+      "newLines",
+      "regex",
+      "range"
+    ],
+    "file" : "Sources\/ShiEnv\/DoctorChecks\/PublicAdminUrlInDocsCheck.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "PublicAdminUrlInDocsCheck"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable",
+      "Equatable"
+    ],
+    "fields" : [
+      "level",
+      "field",
+      "message",
+      "formattedMessage",
+      "parts"
+    ],
+    "file" : "Sources\/ShiEnv\/Linter\/Linter.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "LintFinding"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "findings",
+      "ssh",
+      "resticTarget",
+      "tokenRef",
+      "broker",
+      "id",
+      "sec",
+      "seenPorts",
+      "existing",
+      "services",
+      "adj",
+      "deps",
+      "svcDep",
+      "visited",
+      "stack",
+      "cycle",
+      "agencySlugs",
+      "src",
+      "kotoba",
+      "validStreams"
+    ],
+    "file" : "Sources\/ShiEnv\/Linter\/Linter.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "Linter"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "String",
+      "Sendable"
+    ],
+    "fields" : [
+
+    ],
+    "file" : "Sources\/ShiEnv\/Linter\/Linter.swift",
+    "isPublic" : true,
+    "kind" : "enum",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "Level"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "errorDescription",
+      "detail",
+      "securityBinary",
+      "caddyBinary",
+      "keychainPath",
+      "result",
+      "exitCode",
+      "output",
+      "error",
+      "process",
+      "outPipe",
+      "errPipe",
+      "out",
+      "err"
+    ],
+    "file" : "Sources\/ShiEnv\/Local\/CaddyTrustChecker.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "CaddyTrustChecker"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+
+    ],
+    "fields" : [
+      "exitCode",
+      "output",
+      "error"
+    ],
+    "file" : "Sources\/ShiEnv\/Local\/CaddyTrustChecker.swift",
+    "isPublic" : false,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "ShellResult"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Error",
+      "LocalizedError"
+    ],
+    "fields" : [
+      "errorDescription",
+      "detail"
+    ],
+    "file" : "Sources\/ShiEnv\/Local\/CaddyTrustChecker.swift",
+    "isPublic" : true,
+    "kind" : "enum",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "TrustCheckError"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "httpPort",
+      "httpsPort",
+      "skipPerTenant",
+      "caddyfile",
+      "hosts",
+      "blocks",
+      "services",
+      "hostname",
+      "upstreamPort",
+      "block",
+      "homeBlock",
+      "pocketbasePort",
+      "caddyPort",
+      "handleBlocks",
+      "scopes"
+    ],
+    "file" : "Sources\/ShiEnv\/Local\/CaddyfileLocalGenerator.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "CaddyfileLocalGenerator"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "httpPort",
+      "httpsPort",
+      "skipPerTenant"
+    ],
+    "file" : "Sources\/ShiEnv\/Local\/CaddyfileLocalGenerator.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "Options"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "caddyfile",
+      "hosts"
+    ],
+    "file" : "Sources\/ShiEnv\/Local\/CaddyfileLocalGenerator.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "GenerationResult"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "apply",
+      "skipPerTenant",
+      "ip",
+      "hostname",
+      "comment",
+      "hostsLine",
+      "c",
+      "entries",
+      "block",
+      "applied",
+      "beginMarker",
+      "endMarker",
+      "hostsPath",
+      "providerIP",
+      "lines",
+      "result",
+      "existing",
+      "updated",
+      "tmpPath",
+      "beginIdx",
+      "endIdx"
+    ],
+    "file" : "Sources\/ShiEnv\/Local\/HostsGenerator.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "HostsGenerator"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "apply",
+      "skipPerTenant"
+    ],
+    "file" : "Sources\/ShiEnv\/Local\/HostsGenerator.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "Options"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable",
+      "Equatable"
+    ],
+    "fields" : [
+      "ip",
+      "hostname",
+      "comment",
+      "hostsLine",
+      "c"
+    ],
+    "file" : "Sources\/ShiEnv\/Local\/HostsGenerator.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "GeneratedEntry"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "entries",
+      "block",
+      "applied"
+    ],
+    "file" : "Sources\/ShiEnv\/Local\/HostsGenerator.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "GenerationResult"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "dryRun",
+      "force",
+      "perTenant",
+      "skipTrustCheck",
+      "serviceName",
+      "success",
+      "output",
+      "skipped",
+      "backend",
+      "trustChecker",
+      "runDir",
+      "results",
+      "services",
+      "trusted",
+      "marker",
+      "msg",
+      "result",
+      "data",
+      "url"
+    ],
+    "file" : "Sources\/ShiEnv\/Local\/LocalEnvStarter.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "LocalEnvStarter"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "dryRun",
+      "force",
+      "perTenant",
+      "skipTrustCheck"
+    ],
+    "file" : "Sources\/ShiEnv\/Local\/LocalEnvStarter.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "Options"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "serviceName",
+      "success",
+      "output",
+      "skipped"
+    ],
+    "file" : "Sources\/ShiEnv\/Local\/LocalEnvStarter.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "StartResult"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "dryRun",
+      "sourceRoot",
+      "destinationRoot",
+      "extraPaths",
+      "path",
+      "action",
+      "success",
+      "detail",
+      "canonicalPaths",
+      "fm",
+      "results",
+      "paths",
+      "src",
+      "dst",
+      "isDir",
+      "children",
+      "childDst",
+      "r",
+      "relPath",
+      "srcAttrs",
+      "dstAttrs",
+      "srcSize",
+      "dstSize",
+      "srcMod",
+      "dstMod",
+      "tmp"
+    ],
+    "file" : "Sources\/ShiEnv\/Local\/MirrorSync.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "MirrorSync"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "dryRun",
+      "sourceRoot",
+      "destinationRoot",
+      "extraPaths"
+    ],
+    "file" : "Sources\/ShiEnv\/Local\/MirrorSync.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "Options"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "path",
+      "action",
+      "success",
+      "detail"
+    ],
+    "file" : "Sources\/ShiEnv\/Local\/MirrorSync.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "SyncResult"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "watchedPaths",
+      "options",
+      "debounceSeconds"
+    ],
+    "file" : "Sources\/ShiEnv\/Local\/MirrorSync.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "Config"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "@unchecked"
+    ],
+    "fields" : [
+      "watchedPaths",
+      "options",
+      "debounceSeconds",
+      "config",
+      "syncer",
+      "stream",
+      "debounceTimer",
+      "queue",
+      "watchURLs",
+      "pathsToWatch",
+      "ctx",
+      "cb",
+      "info",
+      "watcher",
+      "s",
+      "t",
+      "self"
+    ],
+    "file" : "Sources\/ShiEnv\/Local\/MirrorSync.swift",
+    "isPublic" : true,
+    "kind" : "class",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "MirrorSyncWatcher"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "String",
+      "Sendable"
+    ],
+    "fields" : [
+
+    ],
+    "file" : "Sources\/ShiEnv\/Local\/MirrorSync.swift",
+    "isPublic" : true,
+    "kind" : "enum",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "SyncAction"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "slug",
+      "localHostname",
+      "resolvedIP",
+      "scopes",
+      "hasStorybook",
+      "hasAPI"
+    ],
+    "file" : "Sources\/ShiEnv\/Local\/PerTenantEmitter.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "PerTenantEmitter"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable",
+      "Equatable"
+    ],
+    "fields" : [
+      "slug",
+      "localHostname",
+      "resolvedIP",
+      "scopes",
+      "hasStorybook",
+      "hasAPI"
+    ],
+    "file" : "Sources\/ShiEnv\/Local\/PerTenantEmitter.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "TenantEntry"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "name",
+      "ip",
+      "hostToIP",
+      "tailscaleAvailable",
+      "detail",
+      "HostName",
+      "TailscaleIPs",
+      "Self_",
+      "Peer",
+      "tailscaleBinary",
+      "result",
+      "data",
+      "decoder",
+      "status",
+      "map",
+      "selfNode",
+      "all",
+      "exitCode",
+      "output",
+      "error",
+      "process",
+      "outPipe",
+      "errPipe",
+      "out",
+      "err"
+    ],
+    "file" : "Sources\/ShiEnv\/Local\/TailscaleProviderResolver.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "TailscaleProviderResolver"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable",
+      "Equatable"
+    ],
+    "fields" : [
+      "name",
+      "ip"
+    ],
+    "file" : "Sources\/ShiEnv\/Local\/TailscaleProviderResolver.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "TailscaleHost"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "hostToIP",
+      "tailscaleAvailable",
+      "detail"
+    ],
+    "file" : "Sources\/ShiEnv\/Local\/TailscaleProviderResolver.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "ResolutionResult"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Decodable"
+    ],
+    "fields" : [
+      "HostName",
+      "TailscaleIPs",
+      "Self_",
+      "Peer"
+    ],
+    "file" : "Sources\/ShiEnv\/Local\/TailscaleProviderResolver.swift",
+    "isPublic" : false,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "StatusOutput"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Decodable"
+    ],
+    "fields" : [
+      "HostName",
+      "TailscaleIPs"
+    ],
+    "file" : "Sources\/ShiEnv\/Local\/TailscaleProviderResolver.swift",
+    "isPublic" : false,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "Peer"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+
+    ],
+    "fields" : [
+      "exitCode",
+      "output",
+      "error"
+    ],
+    "file" : "Sources\/ShiEnv\/Local\/TailscaleProviderResolver.swift",
+    "isPublic" : false,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "ShellResult"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "String",
+      "CodingKey"
+    ],
+    "fields" : [
+
+    ],
+    "file" : "Sources\/ShiEnv\/Local\/TailscaleProviderResolver.swift",
+    "isPublic" : false,
+    "kind" : "enum",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "CodingKeys"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "PluginCLISurface"
+    ],
+    "fields" : [
+      "verb",
+      "subVerbs",
+      "shikkiRoot",
+      "address",
+      "opts",
+      "stdout",
+      "cmd",
+      "positional",
+      "tenant",
+      "workingDir",
+      "indexActor",
+      "index",
+      "overallExit",
+      "entriesToLint",
+      "manifestURL",
+      "data",
+      "exitCode",
+      "workspacesRoot",
+      "target",
+      "idx"
+    ],
+    "file" : "Sources\/ShiEnv\/PluginRegistration.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "ShiEnvPlugin"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "TextOutputStream"
+    ],
+    "fields" : [
+
+    ],
+    "file" : "Sources\/ShiEnv\/PluginRegistration.swift",
+    "isPublic" : false,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "StandardOutputStream"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "PluginCLISurface"
+    ],
+    "fields" : [
+      "verb",
+      "subVerbs",
+      "address",
+      "env",
+      "opts",
+      "stdout",
+      "cmd",
+      "idx"
+    ],
+    "file" : "Sources\/ShiEnv\/PluginRegistration\/BridgePluginRegistration.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "ShiBridgePlugin"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Codable",
+      "Sendable",
+      "Equatable"
+    ],
+    "fields" : [
+      "workspace",
+      "project",
+      "environment",
+      "dotAddress"
+    ],
+    "file" : "Sources\/ShiEnv\/Schema\/EnvironmentManifest.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "EnvAddressing"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Codable",
+      "Sendable",
+      "Equatable"
+    ],
+    "fields" : [
+      "user",
+      "key_ref"
+    ],
+    "file" : "Sources\/ShiEnv\/Schema\/EnvironmentManifest.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "ProviderSSH"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "RawRepresentable",
+      "Codable",
+      "Sendable",
+      "Equatable"
+    ],
+    "fields" : [
+      "rawValue",
+      "unsynced",
+      "appLayer",
+      "ntpLstratum",
+      "gptp"
+    ],
+    "file" : "Sources\/ShiEnv\/Schema\/EnvironmentManifest.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "KotobaClockSyncTier"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Codable",
+      "Sendable",
+      "Equatable"
+    ],
+    "fields" : [
+      "enabled",
+      "nats_subject",
+      "streams",
+      "clock_sync_tier",
+      "library"
+    ],
+    "file" : "Sources\/ShiEnv\/Schema\/EnvironmentManifest.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "KotobaBlock"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Codable",
+      "Sendable",
+      "Equatable"
+    ],
+    "fields" : [
+      "kind",
+      "host",
+      "region",
+      "capabilities",
+      "resolver_plugin",
+      "ssh",
+      "kotoba"
+    ],
+    "file" : "Sources\/ShiEnv\/Schema\/EnvironmentManifest.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "ProviderBlock"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Codable",
+      "Sendable",
+      "Equatable"
+    ],
+    "fields" : [
+      "local_port",
+      "remote_port",
+      "auth",
+      "open_path",
+      "description"
+    ],
+    "file" : "Sources\/ShiEnv\/Schema\/EnvironmentManifest.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "BridgeEntry"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Codable",
+      "Sendable",
+      "Equatable"
+    ],
+    "fields" : [
+      "kurma_slug",
+      "probes"
+    ],
+    "file" : "Sources\/ShiEnv\/Schema\/EnvironmentManifest.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "ObservabilityEntry"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Codable",
+      "Sendable",
+      "Equatable"
+    ],
+    "fields" : [
+      "unit",
+      "user"
+    ],
+    "file" : "Sources\/ShiEnv\/Schema\/EnvironmentManifest.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "SystemdBlock"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Codable",
+      "Sendable",
+      "Equatable"
+    ],
+    "fields" : [
+      "service",
+      "external"
+    ],
+    "file" : "Sources\/ShiEnv\/Schema\/EnvironmentManifest.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "ServiceDep"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Codable",
+      "Sendable",
+      "Equatable"
+    ],
+    "fields" : [
+      "restic_target",
+      "schedule"
+    ],
+    "file" : "Sources\/ShiEnv\/Schema\/EnvironmentManifest.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "BackupsBlock"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Codable",
+      "Sendable",
+      "Equatable"
+    ],
+    "fields" : [
+      "image",
+      "ports",
+      "bridges",
+      "public_paths",
+      "blocked_paths",
+      "secrets_refs",
+      "observability",
+      "systemd",
+      "deps",
+      "backups",
+      "config_generator",
+      "upstream_services"
+    ],
+    "file" : "Sources\/ShiEnv\/Schema\/EnvironmentManifest.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "ServiceEntry"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Codable",
+      "Sendable",
+      "Equatable"
+    ],
+    "fields" : [
+      "slug",
+      "source_agency",
+      "operating_agency",
+      "type",
+      "phase",
+      "scopes"
+    ],
+    "file" : "Sources\/ShiEnv\/Schema\/EnvironmentManifest.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "ClientEntry"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Codable",
+      "Sendable",
+      "Equatable"
+    ],
+    "fields" : [
+      "slug",
+      "name",
+      "type",
+      "gh_org",
+      "role",
+      "assimilated_to"
+    ],
+    "file" : "Sources\/ShiEnv\/Schema\/EnvironmentManifest.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "AgencyEntry"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Codable",
+      "Sendable",
+      "Equatable"
+    ],
+    "fields" : [
+      "kurma_endpoint",
+      "kurma_admin_token_ref"
+    ],
+    "file" : "Sources\/ShiEnv\/Schema\/EnvironmentManifest.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "ObservabilityBackbone"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Codable",
+      "Sendable",
+      "Equatable"
+    ],
+    "fields" : [
+      "endpoint",
+      "client_id_ref",
+      "client_secret_ref"
+    ],
+    "file" : "Sources\/ShiEnv\/Schema\/EnvironmentManifest.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "SecretsBroker"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Codable",
+      "Sendable",
+      "Equatable"
+    ],
+    "fields" : [
+      "version",
+      "addressing",
+      "inherits_from",
+      "provider",
+      "services",
+      "agencies",
+      "clients",
+      "observability_backbone",
+      "secrets_broker"
+    ],
+    "file" : "Sources\/ShiEnv\/Schema\/EnvironmentManifest.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "EnvironmentManifest"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "String",
+      "Codable",
+      "Sendable",
+      "CaseIterable"
+    ],
+    "fields" : [
+
+    ],
+    "file" : "Sources\/ShiEnv\/Schema\/EnvironmentManifest.swift",
+    "isPublic" : true,
+    "kind" : "enum",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "ProviderKind"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "String",
+      "Codable",
+      "Sendable",
+      "CaseIterable"
+    ],
+    "fields" : [
+
+    ],
+    "file" : "Sources\/ShiEnv\/Schema\/EnvironmentManifest.swift",
+    "isPublic" : true,
+    "kind" : "enum",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "ClientType"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "String",
+      "Codable",
+      "Sendable",
+      "CaseIterable"
+    ],
+    "fields" : [
+
+    ],
+    "file" : "Sources\/ShiEnv\/Schema\/EnvironmentManifest.swift",
+    "isPublic" : true,
+    "kind" : "enum",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "ClientPhase"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "String",
+      "Codable",
+      "Sendable"
+    ],
+    "fields" : [
+
+    ],
+    "file" : "Sources\/ShiEnv\/Schema\/EnvironmentManifest.swift",
+    "isPublic" : true,
+    "kind" : "enum",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "AgencyRole"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "String",
+      "Codable",
+      "Sendable"
+    ],
+    "fields" : [
+
+    ],
+    "file" : "Sources\/ShiEnv\/Schema\/EnvironmentManifest.swift",
+    "isPublic" : true,
+    "kind" : "enum",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "AgencyType"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "catalogue",
+      "chain",
+      "manifest",
+      "parentName",
+      "parent",
+      "child",
+      "merged",
+      "parentEntry"
+    ],
+    "file" : "Sources\/ShiEnv\/Schema\/InheritanceResolver.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "InheritanceResolver"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Error",
+      "Sendable",
+      "Equatable"
+    ],
+    "fields" : [
+
+    ],
+    "file" : "Sources\/ShiEnv\/Schema\/InheritanceResolver.swift",
+    "isPublic" : true,
+    "kind" : "enum",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "InheritanceError"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable",
+      "Equatable"
+    ],
+    "fields" : [
+      "level",
+      "workspaceIdx",
+      "projectIdx",
+      "envIdx",
+      "serviceIdx"
+    ],
+    "file" : "Sources\/ShiEnv\/TUI\/EnvTUIScreen.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "TUISelection"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "quit",
+      "open",
+      "status",
+      "logs",
+      "restart",
+      "bridgeOpen",
+      "apply",
+      "up",
+      "down",
+      "back",
+      "enter",
+      "configURL",
+      "content",
+      "bindings",
+      "lines",
+      "inBindingsBlock",
+      "trimmed",
+      "parts",
+      "ch"
+    ],
+    "file" : "Sources\/ShiEnv\/TUI\/EnvTUIScreen.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "EnvTUIKeyBindings"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "name",
+      "projects",
+      "environments",
+      "services",
+      "status",
+      "ports",
+      "bridgeReady",
+      "workspaces",
+      "selection",
+      "bindings",
+      "width",
+      "border",
+      "wsRow",
+      "ws",
+      "projectRow",
+      "proj",
+      "envRow",
+      "env",
+      "wsName",
+      "projName",
+      "envName",
+      "cursor",
+      "dot",
+      "portStr",
+      "bridge",
+      "line",
+      "updated",
+      "sel",
+      "parts",
+      "visible"
+    ],
+    "file" : "Sources\/ShiEnv\/TUI\/EnvTUIScreen.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "EnvTUIScreen"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "name",
+      "projects"
+    ],
+    "file" : "Sources\/ShiEnv\/TUI\/EnvTUIScreen.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "WorkspaceNode"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "name",
+      "environments"
+    ],
+    "file" : "Sources\/ShiEnv\/TUI\/EnvTUIScreen.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "ProjectNode"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "name",
+      "services"
+    ],
+    "file" : "Sources\/ShiEnv\/TUI\/EnvTUIScreen.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "EnvNode"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "name",
+      "status",
+      "ports",
+      "bridgeReady"
+    ],
+    "file" : "Sources\/ShiEnv\/TUI\/EnvTUIScreen.swift",
+    "isPublic" : true,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "ServiceNode"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable",
+      "Equatable"
+    ],
+    "fields" : [
+
+    ],
+    "file" : "Sources\/ShiEnv\/TUI\/EnvTUIScreen.swift",
+    "isPublic" : true,
+    "kind" : "enum",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "TUINavigationLevel"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+
+    ],
+    "file" : "Sources\/ShiEnv\/TUI\/EnvTUIScreen.swift",
+    "isPublic" : true,
+    "kind" : "enum",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnv",
+    "name" : "TUIAction"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "XCTestCase"
+    ],
+    "fields" : [
+      "shikkiRoot",
+      "orchestrator",
+      "manifest",
+      "history",
+      "output",
+      "opts",
+      "err"
+    ],
+    "file" : "Tests\/ShiEnvTests\/Apply\/ApplyConfirmationTests.swift",
+    "isPublic" : false,
+    "kind" : "class",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "ApplyConfirmationTests"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "XCTestCase"
+    ],
+    "fields" : [
+      "plan",
+      "kinds",
+      "expectedOrder",
+      "executor",
+      "mgr",
+      "result",
+      "enableIdx",
+      "startIdx",
+      "e",
+      "s"
+    ],
+    "file" : "Tests\/ShiEnvTests\/Apply\/ApplyOrderTests.swift",
+    "isPublic" : false,
+    "kind" : "class",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "ApplyOrderTests"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "XCTestCase"
+    ],
+    "fields" : [
+      "step",
+      "plan",
+      "expectedOrder",
+      "allCases",
+      "result",
+      "record",
+      "data",
+      "decoded"
+    ],
+    "file" : "Tests\/ShiEnvTests\/Apply\/ConvergePlanTests.swift",
+    "isPublic" : false,
+    "kind" : "class",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "ConvergePlanTests"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "XCTestCase"
+    ],
+    "fields" : [
+      "persistor",
+      "result",
+      "record",
+      "loaded",
+      "record1",
+      "record2",
+      "host1Records",
+      "rec",
+      "limited",
+      "cmd",
+      "output",
+      "exitCode"
+    ],
+    "file" : "Tests\/ShiEnvTests\/Apply\/ConvergeRecordPersistenceTests.swift",
+    "isPublic" : false,
+    "kind" : "class",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "ConvergeRecordPersistenceTests"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "XCTestCase"
+    ],
+    "fields" : [
+      "shikkiRoot",
+      "resolver",
+      "persistor",
+      "nats",
+      "orchestrator",
+      "manifest",
+      "output",
+      "opts",
+      "err",
+      "host",
+      "history",
+      "noPrior",
+      "hasPrior"
+    ],
+    "file" : "Tests\/ShiEnvTests\/Apply\/DryRunGateTests.swift",
+    "isPublic" : false,
+    "kind" : "class",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "DryRunGateTests"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "XCTestCase"
+    ],
+    "fields" : [
+      "shikkiRoot",
+      "executor",
+      "resolver",
+      "persistor",
+      "nats",
+      "orchestrator",
+      "capturedExecutor",
+      "manifest",
+      "output",
+      "opts",
+      "results",
+      "saved",
+      "published"
+    ],
+    "file" : "Tests\/ShiEnvTests\/Apply\/DryRunTests.swift",
+    "isPublic" : false,
+    "kind" : "class",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "DryRunTests"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "XCTestCase"
+    ],
+    "fields" : [
+      "executor",
+      "mgr",
+      "result",
+      "content",
+      "syncer",
+      "newState",
+      "newStep",
+      "driftState",
+      "driftStep",
+      "kurmaClient",
+      "monitor",
+      "registrar",
+      "plan"
+    ],
+    "file" : "Tests\/ShiEnvTests\/Apply\/IdempotencyTests.swift",
+    "isPublic" : false,
+    "kind" : "class",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "IdempotencyTests"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "SSHExecutorProtocol",
+      "@unchecked"
+    ],
+    "fields" : [
+      "calls",
+      "responses",
+      "forcedError",
+      "writeCommands",
+      "error",
+      "isMutating"
+    ],
+    "file" : "Tests\/ShiEnvTests\/Apply\/MockSSHExecutor.swift",
+    "isPublic" : false,
+    "kind" : "class",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "MockSSHExecutor"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "SecretsResolverProtocol",
+      "@unchecked"
+    ],
+    "fields" : [
+      "keyPath",
+      "secretValues",
+      "shouldFail"
+    ],
+    "file" : "Tests\/ShiEnvTests\/Apply\/MockSSHExecutor.swift",
+    "isPublic" : false,
+    "kind" : "class",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "MockSecretsResolver"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Error",
+      "Equatable"
+    ],
+    "fields" : [
+
+    ],
+    "file" : "Tests\/ShiEnvTests\/Apply\/MockSSHExecutor.swift",
+    "isPublic" : false,
+    "kind" : "enum",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "MockError"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "ConvergeRecordPersistorProtocol"
+    ],
+    "fields" : [
+      "savedRecords",
+      "storedRecords"
+    ],
+    "file" : "Tests\/ShiEnvTests\/Apply\/MockSSHExecutor.swift",
+    "isPublic" : false,
+    "kind" : "actor",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "MockConvergeRecordPersistor"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "NATSEventEmitterProtocol"
+    ],
+    "fields" : [
+      "published"
+    ],
+    "file" : "Tests\/ShiEnvTests\/Apply\/MockSSHExecutor.swift",
+    "isPublic" : false,
+    "kind" : "actor",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "MockNATSEmitter"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "KurmaClientProtocol"
+    ],
+    "fields" : [
+      "registeredMonitors",
+      "deregisteredSlugs",
+      "shouldFailRegistration"
+    ],
+    "file" : "Tests\/ShiEnvTests\/Apply\/MockSSHExecutor.swift",
+    "isPublic" : false,
+    "kind" : "actor",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "MockKurmaClient"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "XCTestCase"
+    ],
+    "fields" : [
+      "workspace",
+      "env",
+      "host",
+      "sanitizedHost",
+      "subject",
+      "nats",
+      "payload",
+      "published",
+      "shikkiRoot",
+      "executor",
+      "orchestrator",
+      "manifest",
+      "output",
+      "opts"
+    ],
+    "file" : "Tests\/ShiEnvTests\/Apply\/NATSEventTests.swift",
+    "isPublic" : false,
+    "kind" : "class",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "NATSEventTests"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "XCTestCase"
+    ],
+    "fields" : [
+      "executor",
+      "mgr",
+      "err",
+      "failingClient",
+      "registrar",
+      "monitor",
+      "result",
+      "syncer"
+    ],
+    "file" : "Tests\/ShiEnvTests\/Apply\/PartialFailureTests.swift",
+    "isPublic" : false,
+    "kind" : "class",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "PartialFailureTests"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "KurmaClientProtocol"
+    ],
+    "fields" : [
+
+    ],
+    "file" : "Tests\/ShiEnvTests\/Apply\/PartialFailureTests.swift",
+    "isPublic" : false,
+    "kind" : "actor",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "FailingKurmaClient"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "XCTestCase"
+    ],
+    "fields" : [
+      "executor",
+      "manifest",
+      "impl",
+      "state",
+      "currentState",
+      "plan",
+      "dpkgStep",
+      "alignedState"
+    ],
+    "file" : "Tests\/ShiEnvTests\/Apply\/RemoteManagedServiceImplTests.swift",
+    "isPublic" : false,
+    "kind" : "class",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "RemoteManagedServiceImplTests"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "XCTestCase"
+    ],
+    "fields" : [
+      "shikkiRoot",
+      "resolver",
+      "persistor",
+      "nats",
+      "orchestrator",
+      "cmd",
+      "manifest",
+      "opts",
+      "output",
+      "exitCode"
+    ],
+    "file" : "Tests\/ShiEnvTests\/Apply\/ShiAgencyIntegrationTests.swift",
+    "isPublic" : false,
+    "kind" : "class",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "ShiAgencyIntegrationTests"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "XCTestCase"
+    ],
+    "fields" : [
+      "resolver",
+      "executor",
+      "injector",
+      "result",
+      "uri"
+    ],
+    "file" : "Tests\/ShiEnvTests\/Apply\/ShiSecretsInjectorTests.swift",
+    "isPublic" : false,
+    "kind" : "class",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "ShiSecretsInjectorTests"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+
+    ],
+    "fields" : [
+      "addr"
+    ],
+    "file" : "Tests\/ShiEnvTests\/Bridge\/BridgeAddressParseTests.swift",
+    "isPublic" : false,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "BridgeAddressParseTests"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+
+    ],
+    "fields" : [
+      "manifest",
+      "addr",
+      "service",
+      "bridge",
+      "ssh",
+      "expectedArgs"
+    ],
+    "file" : "Tests\/ShiEnvTests\/Bridge\/BridgeCompositionTests.swift",
+    "isPublic" : false,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "BridgeCompositionTests"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "manifest"
+    ],
+    "file" : "Tests\/ShiEnvTests\/Bridge\/BridgeListCommandTests.swift",
+    "isPublic" : false,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "FixtureManifestLoader"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "inner"
+    ],
+    "file" : "Tests\/ShiEnvTests\/Bridge\/BridgeListCommandTests.swift",
+    "isPublic" : false,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "TestManifestLoader"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+
+    ],
+    "fields" : [
+      "manifest",
+      "cmd",
+      "bridges",
+      "allBridges"
+    ],
+    "file" : "Tests\/ShiEnvTests\/Bridge\/BridgeListCommandTests.swift",
+    "isPublic" : false,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "BridgeListCommandTests"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "SecretsBrokerProtocol",
+      "Sendable"
+    ],
+    "fields" : [
+      "resolvedPath"
+    ],
+    "file" : "Tests\/ShiEnvTests\/Bridge\/BridgeOpenerTests.swift",
+    "isPublic" : false,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "MockSecretsBroker"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "SecretsBrokerProtocol",
+      "Sendable"
+    ],
+    "fields" : [
+
+    ],
+    "file" : "Tests\/ShiEnvTests\/Bridge\/BridgeOpenerTests.swift",
+    "isPublic" : false,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "FailingSecretsBroker"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "Sendable"
+    ],
+    "fields" : [
+      "isListeningResult"
+    ],
+    "file" : "Tests\/ShiEnvTests\/Bridge\/BridgeOpenerTests.swift",
+    "isPublic" : false,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "MockPortChecker"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+
+    ],
+    "fields" : [
+      "manifest",
+      "bridge",
+      "broker",
+      "urlOpener",
+      "opener",
+      "addr",
+      "service",
+      "ref"
+    ],
+    "file" : "Tests\/ShiEnvTests\/Bridge\/BridgeOpenerTests.swift",
+    "isPublic" : false,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "BridgeOpenerTests"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "URLOpenerProtocol"
+    ],
+    "fields" : [
+      "openedURLs"
+    ],
+    "file" : "Tests\/ShiEnvTests\/Bridge\/BridgeOpenerTests.swift",
+    "isPublic" : false,
+    "kind" : "actor",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "MockURLOpener"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+
+    ],
+    "fields" : [
+      "tmp",
+      "root",
+      "registry",
+      "addr",
+      "handle",
+      "handles",
+      "proc",
+      "deadPid"
+    ],
+    "file" : "Tests\/ShiEnvTests\/Bridge\/BridgeRegistryTests.swift",
+    "isPublic" : false,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "BridgeRegistryTests"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+
+    ],
+    "fields" : [
+      "base",
+      "tmp",
+      "docsDir",
+      "cleanContent",
+      "check",
+      "findings",
+      "runbooksDir",
+      "brokenContent",
+      "whitelisted",
+      "violationContent",
+      "mdFile",
+      "fixedCount",
+      "after"
+    ],
+    "file" : "Tests\/ShiEnvTests\/Bridge\/PublicAdminUrlInDocsCheckTests.swift",
+    "isPublic" : false,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "PublicAdminUrlInDocsCheckTests"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+
+    ],
+    "fields" : [
+      "index",
+      "result"
+    ],
+    "file" : "Tests\/ShiEnvTests\/EnvAddressExpansionTests.swift",
+    "isPublic" : false,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "EnvAddressExpansionTests"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+
+    ],
+    "fields" : [
+      "orchestrator",
+      "manifest",
+      "err",
+      "desc",
+      "requested",
+      "available",
+      "cmd"
+    ],
+    "file" : "Tests\/ShiEnvTests\/EnvAttachShellDistinctionTests.swift",
+    "isPublic" : false,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "EnvAttachShellDistinctionTests"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+
+    ],
+    "fields" : [
+      "url",
+      "data",
+      "prod",
+      "local",
+      "catalogue",
+      "resolver",
+      "resolvedLocal",
+      "cmd",
+      "entries",
+      "providerKindChange",
+      "hostChange",
+      "portChange",
+      "secretChange"
+    ],
+    "file" : "Tests\/ShiEnvTests\/EnvDiffCommandTests.swift",
+    "isPublic" : false,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "EnvDiffCommandTests"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+
+    ],
+    "fields" : [
+      "url",
+      "data",
+      "cmd",
+      "output",
+      "exitCode",
+      "manifest",
+      "outputNormal",
+      "exitNormal",
+      "outputStrict",
+      "exitStrict",
+      "jsonData",
+      "arr"
+    ],
+    "file" : "Tests\/ShiEnvTests\/EnvLintCommandTests.swift",
+    "isPublic" : false,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "EnvLintCommandTests"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+
+    ],
+    "fields" : [
+      "tmp",
+      "workspaces",
+      "fm",
+      "projectDir",
+      "envDir",
+      "motoContent",
+      "manifest",
+      "data",
+      "indexActor",
+      "shikkiRoot",
+      "cmd",
+      "output",
+      "exitCode",
+      "parsed",
+      "emptyRoot"
+    ],
+    "file" : "Tests\/ShiEnvTests\/EnvListCommandTests.swift",
+    "isPublic" : false,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "EnvListCommandTests"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+
+    ],
+    "fields" : [
+      "tmp",
+      "envDir",
+      "prodURL",
+      "localURL",
+      "root",
+      "cmd",
+      "output",
+      "exitCode"
+    ],
+    "file" : "Tests\/ShiEnvTests\/EnvShowCommandTests.swift",
+    "isPublic" : false,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "EnvShowCommandTests"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+
+    ],
+    "fields" : [
+      "statusColor",
+      "tmp",
+      "projectDir",
+      "envDir",
+      "motoContent",
+      "manifest",
+      "data",
+      "indexActor",
+      "cmd",
+      "output",
+      "exitCode",
+      "parsed",
+      "empty"
+    ],
+    "file" : "Tests\/ShiEnvTests\/EnvStatusCommandTests.swift",
+    "isPublic" : false,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "EnvStatusCommandTests"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "BackendAdapter"
+    ],
+    "fields" : [
+      "statusColor"
+    ],
+    "file" : "Tests\/ShiEnvTests\/EnvStatusCommandTests.swift",
+    "isPublic" : false,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "MockBackend"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+
+    ],
+    "fields" : [
+      "workspaces",
+      "screen",
+      "output",
+      "entries"
+    ],
+    "file" : "Tests\/ShiEnvTests\/EnvTUIScreenTests.swift",
+    "isPublic" : false,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "EnvTUIScreenTests"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+
+    ],
+    "fields" : [
+      "tmp",
+      "projectDir",
+      "envDir",
+      "motoContent",
+      "manifest",
+      "data",
+      "indexActor",
+      "cmd",
+      "output",
+      "exitCode",
+      "client",
+      "decoded"
+    ],
+    "file" : "Tests\/ShiEnvTests\/EnvTenantsTests.swift",
+    "isPublic" : false,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "EnvTenantsTests"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+
+    ],
+    "fields" : [
+      "startCallCount",
+      "dryRunCount",
+      "tmp",
+      "projectDir",
+      "envDir",
+      "motoContent",
+      "manifest",
+      "data",
+      "indexActor",
+      "backend",
+      "cmd",
+      "output",
+      "exitCode",
+      "local",
+      "remote"
+    ],
+    "file" : "Tests\/ShiEnvTests\/EnvUpCommandTests.swift",
+    "isPublic" : false,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "EnvUpCommandTests"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "BackendAdapter",
+      "@unchecked"
+    ],
+    "fields" : [
+      "startCallCount",
+      "dryRunCount"
+    ],
+    "file" : "Tests\/ShiEnvTests\/EnvUpCommandTests.swift",
+    "isPublic" : false,
+    "kind" : "class",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "TrackingBackend"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+
+    ],
+    "fields" : [
+      "url",
+      "data",
+      "m",
+      "original",
+      "encoded",
+      "decoded"
+    ],
+    "file" : "Tests\/ShiEnvTests\/EnvironmentManifestTests.swift",
+    "isPublic" : false,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "EnvironmentManifestTests"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+
+    ],
+    "fields" : [
+      "url",
+      "data",
+      "prod",
+      "local",
+      "catalogue",
+      "resolver",
+      "resolved",
+      "pb",
+      "caddy",
+      "cycleA",
+      "cycleB",
+      "chain"
+    ],
+    "file" : "Tests\/ShiEnvTests\/InheritanceResolverTests.swift",
+    "isPublic" : false,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "InheritanceResolverTests"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+
+    ],
+    "fields" : [
+      "linter",
+      "url",
+      "data",
+      "m",
+      "findings",
+      "errors",
+      "sshError",
+      "secretError",
+      "portErrors",
+      "cycleManifest",
+      "cycleErrors",
+      "manifest",
+      "kotobaErrors",
+      "streamErrors"
+    ],
+    "file" : "Tests\/ShiEnvTests\/LinterTests.swift",
+    "isPublic" : false,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "LinterTests"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+
+    ],
+    "fields" : [
+      "startedServices",
+      "stoppedServices",
+      "tmp",
+      "backend",
+      "starter",
+      "manifest",
+      "out",
+      "opts",
+      "results",
+      "marker",
+      "markerURL"
+    ],
+    "file" : "Tests\/ShiEnvTests\/Local\/LocalEnvStarterTests.swift",
+    "isPublic" : false,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "LocalEnvStarterTests"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+      "BackendAdapter",
+      "@unchecked"
+    ],
+    "fields" : [
+      "startedServices",
+      "stoppedServices"
+    ],
+    "file" : "Tests\/ShiEnvTests\/Local\/LocalEnvStarterTests.swift",
+    "isPublic" : false,
+    "kind" : "class",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "MockBackend"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+
+    ],
+    "fields" : [
+      "local",
+      "prod",
+      "resolver",
+      "merged",
+      "pb",
+      "caddy"
+    ],
+    "file" : "Tests\/ShiEnvTests\/Local\/LocalInheritanceTests.swift",
+    "isPublic" : false,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "LocalInheritanceTests"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+
+    ],
+    "fields" : [
+      "local",
+      "prod",
+      "detector",
+      "report",
+      "versionItems",
+      "item",
+      "prodManifest",
+      "prodServices",
+      "missing",
+      "migItems",
+      "text",
+      "sigmaClient"
+    ],
+    "file" : "Tests\/ShiEnvTests\/Local\/RuntimeDriftDetectorTests.swift",
+    "isPublic" : false,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "RuntimeDriftDetectorTests"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+
+    ],
+    "fields" : [
+      "tmp",
+      "workspaces",
+      "fm",
+      "projectDir",
+      "envDir",
+      "motoContent",
+      "manifest",
+      "data",
+      "shikkiRoot",
+      "indexActor",
+      "workspacesRoot",
+      "index",
+      "workspaceNames",
+      "written",
+      "read",
+      "readIndex",
+      "tmpDir",
+      "result"
+    ],
+    "file" : "Tests\/ShiEnvTests\/MotoEnvironmentIndexTests.swift",
+    "isPublic" : false,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "MotoEnvironmentIndexTests"
+  },
+  {
+    "computedProperties" : [
+
+    ],
+    "conformances" : [
+
+    ],
+    "fields" : [
+      "url",
+      "data",
+      "m",
+      "findings",
+      "errors",
+      "msgs"
+    ],
+    "file" : "Tests\/ShiEnvTests\/RealArtifactFixtureTests.swift",
+    "isPublic" : false,
+    "kind" : "struct",
+    "methods" : [
+
+    ],
+    "module" : "ShiEnvTests",
+    "name" : "RealArtifactFixtureTests"
+  }
+]

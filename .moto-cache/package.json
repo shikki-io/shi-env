@@ -1,0 +1,46 @@
+{
+  "dependencies" : [
+    {
+      "isLocal" : false,
+      "name" : "shikki-plugin-api",
+      "url" : "https:\/\/github.com\/FJ-Studios\/shikki-plugin-api.git"
+    },
+    {
+      "isLocal" : false,
+      "name" : "shi-secrets",
+      "url" : "https:\/\/github.com\/FJ-Studios\/shi-secrets.git"
+    }
+  ],
+  "name" : "shi-env",
+  "platforms" : [
+    "macOS 14",
+    "iOS 17",
+    "tvOS 17"
+  ],
+  "targets" : [
+    {
+      "dependencies" : [
+        "ShiEnv",
+        "ShiSecretsKit",
+        "shi-secrets"
+      ],
+      "name" : "ShiEnvTests",
+      "path" : "Tests\/ShiEnvTests",
+      "sourceFiles" : 37,
+      "type" : "test"
+    },
+    {
+      "dependencies" : [
+        "ShikkiPluginAPI",
+        "shikki-plugin-api",
+        "ShiSecretsKit",
+        "shi-secrets",
+        "ShiSecretsClient"
+      ],
+      "name" : "ShiEnv",
+      "path" : "Sources\/ShiEnv",
+      "sourceFiles" : 54,
+      "type" : "library"
+    }
+  ]
+}

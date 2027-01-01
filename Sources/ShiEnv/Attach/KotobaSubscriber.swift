@@ -1,3 +1,4 @@
+import CoreKit
 import Foundation
 
 // MARK: - KotobaSubscriber
@@ -39,11 +40,10 @@ public final class KotobaSubscriber: @unchecked Sendable {
     private weak var delegate: (any KotobaSubscriberDelegate)?
 
     private var process: Process?
-    private let stateLock = NSLock()
-    private var _state: KotobaSubscriptionState = .closed
+    private let lockedState = LockedState<KotobaSubscriptionState>(.closed)
 
     public var state: KotobaSubscriptionState {
-        stateLock.withLock { _state }
+        lockedState.withLock { $0 }
     }
 
     public init(subject: String, streams: [String], delegate: (any KotobaSubscriberDelegate)? = nil) {
@@ -131,25 +131,19 @@ public final class KotobaSubscriber: @unchecked Sendable {
     // MARK: - Private
 
     private func setState(_ newState: KotobaSubscriptionState) {
-        stateLock.withLock { _state = newState }
+        lockedState.withLock { $0 = newState }
         delegate?.kotobaSubscriber(self, didChangeState: newState)
     }
 
     private func findKotobaCLI() -> String? {
-        // Common install locations
-        let candidates = [
-            "\(NSHomeDirectory())/.local/bin/kotoba",
-            "/usr/local/bin/kotoba",
-            "/opt/homebrew/bin/kotoba",
-            "/usr/bin/kotoba",
-        ]
-        for path in candidates {
-            if FileManager.default.isExecutableFile(atPath: path) { return path }
+        if let installed = HostBinaryDirectory.locate(.kotoba) {
+            return installed.path
         }
-        // Try `which kotoba`
+        guard let which = HostBinaryDirectory.locate(.which) else { return nil }
+
         let proc = Process()
-        proc.executableURL = URL(fileURLWithPath: "/usr/bin/which")
-        proc.arguments = ["kotoba"]
+        proc.executableURL = which
+        proc.arguments = [HostBinary.kotoba.rawValue]
         let pipe = Pipe()
         proc.standardOutput = pipe
         proc.standardError = Pipe()

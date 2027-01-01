@@ -54,7 +54,7 @@ let package = Package(
         ),
         .package(
             url: "https://github.com/shikki-io/ShellKit.git",
-            from: "0.8.0"
+            from: "0.22.0"
         ),
     ],
     targets: [

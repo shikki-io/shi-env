@@ -1,4 +1,5 @@
 import Foundation
+import ShellKit
 
 // MARK: - EnvShellCommand
 //
@@ -74,58 +75,29 @@ public struct EnvShellCommand: Sendable {
 
     // MARK: - Private
 
+    /// An interactive `ssh -t` the operator types into.
+    ///
+    /// `TerminalProcess` owns the shape: the child inherits the real terminal, so
+    /// `ssh -t` can allocate a remote pty and the shell keeps echo, job control and
+    /// window size. A non-zero code is a RESULT here, not an error — a remote shell
+    /// that exits 1 is answering.
     private func sshConnect(host: String, user: String, workingDir: String?) async throws -> Int32 {
-        return try await withCheckedThrowingContinuation { continuation in
-            let proc = Process()
-            proc.executableURL = URL(fileURLWithPath: "/usr/bin/ssh")
-
-            // -t: force TTY; TimedSubprocess-style setup per [[shi-cli-startup-timeout-hardening]]
-            var args = [
-                "-t",
-                "-o", "StrictHostKeyChecking=accept-new",
-                "-o", "ConnectTimeout=15",
-                "\(user)@\(host)"
-            ]
-            if let cwd = workingDir {
-                args.append("cd \(cwd) && exec $SHELL -l")
-            }
-            proc.arguments = args
-
-            // Attach stdio directly to the terminal (foreground TTY)
-            proc.standardInput  = FileHandle.standardInput
-            proc.standardOutput = FileHandle.standardOutput
-            proc.standardError  = FileHandle.standardError
-
-            proc.terminationHandler = { p in
-                continuation.resume(returning: p.terminationStatus)
-            }
-
-            do {
-                try proc.run()
-                proc.waitUntilExit()
-            } catch {
-                continuation.resume(throwing: error)
-            }
+        var args = [
+            "/usr/bin/ssh",
+            "-t",
+            "-o", "StrictHostKeyChecking=accept-new",
+            "-o", "ConnectTimeout=15",
+            "\(user)@\(host)",
+        ]
+        if let cwd = workingDir {
+            args.append("cd \(cwd) && exec $SHELL -l")
         }
+        // WHY: unbounded — the operator decides when an interactive session ends.
+        return try await TerminalProcess.run(args, deadline: .unbounded).exitCode
     }
 
+    /// The local login shell, when no remote host is configured.
     private func spawnLocalShell() async throws -> Int32 {
-        return try await withCheckedThrowingContinuation { continuation in
-            let proc = Process()
-            proc.executableURL = URL(fileURLWithPath: "/bin/sh")
-            proc.arguments = ["-l"]
-            proc.standardInput  = FileHandle.standardInput
-            proc.standardOutput = FileHandle.standardOutput
-            proc.standardError  = FileHandle.standardError
-            proc.terminationHandler = { p in
-                continuation.resume(returning: p.terminationStatus)
-            }
-            do {
-                try proc.run()
-                proc.waitUntilExit()
-            } catch {
-                continuation.resume(throwing: error)
-            }
-        }
+        try await TerminalProcess.run(["/bin/sh", "-l"], deadline: .unbounded).exitCode
     }
 }

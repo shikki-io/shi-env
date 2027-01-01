@@ -1,7 +1,0 @@
-{
-  "fixturePattern" : "Factory methods (make*) in test files",
-  "framework" : "mixed",
-  "mockPattern" : "Mock* classes\/structs",
-  "testCount" : 261,
-  "testFiles" : 37
-}

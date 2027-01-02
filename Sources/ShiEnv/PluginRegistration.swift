@@ -13,7 +13,6 @@ import ShikkiPluginAPI
 //   shi env diff   → EnvDiffCommand
 //   shi env lint   → EnvLintCommand
 //
-// Spec: features/shi-env-inventory-schema-2026-05-31.md BR-SEIS-12
 // Umbrella: features/shi-env-umbrella-vision-2026-05-31.md BR-SEUV-13
 
 public struct ShiEnvPlugin: PluginCLISurface {
@@ -23,13 +22,36 @@ public struct ShiEnvPlugin: PluginCLISurface {
     public static let subVerbs: [String] = [
         "list", "show", "diff", "lint", "reindex",
         "up", "down", "status", "open", "restart", "logs", "shell", "attach",
-        // Sub-spec #5: remote apply verbs
-        "apply", "probe", "converge-history"
+        "apply", "probe", "converge-history",
     ]
 
     public static func execute(subVerb: String, args: [String]) async throws -> Int32 {
-        let shikkiRoot = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent(".shikki")
+        let shikkiRoot = ShikkiPathLayer.defaultRoot(userHome: URL(filePath: NSHomeDirectory()))
 
+        if let code = try await executeLifecycle(
+            subVerb: subVerb, args: args, shikkiRoot: shikkiRoot) {
+            return code
+        }
+        if let code = try await executeInspection(
+            subVerb: subVerb, args: args, shikkiRoot: shikkiRoot) {
+            return code
+        }
+
+        switch subVerb {
+        default:
+            fputs("Unknown shi env sub-verb: \(subVerb). Available: \(subVerbs.joined(separator: ", "))\n", stderr)
+            return 1
+        }
+    }
+
+    /// Verbs that act on a running environment.
+    ///
+    /// Nil when `subVerb` is not one of these, so the caller tries the next
+    /// group. Grouped because one switch over every verb was past the fleet
+    /// complexity limit.
+    private static func executeLifecycle(
+        subVerb: String, args: [String], shikkiRoot: URL
+    ) async throws -> Int32? {
         switch subVerb {
 
         case "up":
@@ -79,6 +101,20 @@ public struct ShiEnvPlugin: PluginCLISurface {
             let cmd = EnvOpenCommand(shikkiRoot: shikkiRoot)
             return try await cmd.run(address: address, tenant: tenant, options: opts, outputStream: &stdout)
 
+        default:
+            return try await executeSession(
+                subVerb: subVerb, args: args, shikkiRoot: shikkiRoot)
+        }
+    }
+
+    /// Verbs that open a session on the environment.
+    ///
+    /// Nil when the verb is none of these. One switch over every verb was
+    /// past the fleet complexity limit, so the arms are grouped.
+    private static func executeSession(
+        subVerb: String, args: [String], shikkiRoot: URL
+    ) async throws -> Int32? {
+        switch subVerb {
         case "restart":
             guard let address = args.first(where: { !$0.hasPrefix("-") }) else {
                 fputs("Usage: shi env restart <addr> [--dry-run | --apply]\n", stderr)
@@ -127,6 +163,20 @@ public struct ShiEnvPlugin: PluginCLISurface {
             let cmd = EnvAttachCommand(shikkiRoot: shikkiRoot)
             return try await cmd.run(address: address, options: opts, outputStream: &stdout)
 
+        default:
+            return nil
+        }
+    }
+
+    /// Verbs that read, report, or run the apply pipeline.
+    ///
+    /// Nil when `subVerb` is not one of these, so the caller tries the next
+    /// group. Grouped because one switch over every verb was past the fleet
+    /// complexity limit.
+    private static func executeInspection(
+        subVerb: String, args: [String], shikkiRoot: URL
+    ) async throws -> Int32? {
+        switch subVerb {
         case "list":
             let opts = EnvListCommand.Options(
                 jsonOutput: args.contains("--json"),
@@ -148,6 +198,19 @@ public struct ShiEnvPlugin: PluginCLISurface {
             let cmd = EnvShowCommand()
             return try await cmd.run(address: address, options: opts, outputStream: &stdout)
 
+        default:
+            return try await executeManifestTooling(
+                subVerb: subVerb, args: args, shikkiRoot: shikkiRoot)
+        }
+    }
+
+    /// Verbs that read or lint the manifest.
+    ///
+    /// Nil when the verb is none of these.
+    private static func executeManifestTooling(
+        subVerb: String, args: [String], shikkiRoot: URL
+    ) async throws -> Int32? {
+        switch subVerb {
         case "diff":
             let positional = args.filter { !$0.hasPrefix("-") }
             guard positional.count >= 2 else {
@@ -164,7 +227,6 @@ public struct ShiEnvPlugin: PluginCLISurface {
                 strict: args.contains("--strict"),
                 jsonOutput: args.contains("--json")
             )
-            // For the CLI entrypoint we scan the index for all addresses when "all"
             let indexActor = MotoEnvironmentIndex(shikkiRoot: shikkiRoot)
             guard let index = try await indexActor.loadIndex() else {
                 fputs("No index. Run: shi env reindex\n", stderr)
@@ -181,8 +243,11 @@ public struct ShiEnvPlugin: PluginCLISurface {
 
             for entry in entriesToLint {
                 let manifestURL = shikkiRoot
-                    .appendingPathComponent("workspaces/\(entry.workspace)/projects/\(entry.project)")
-                    .appendingPathComponent(entry.manifestPath.replacingOccurrences(of: ".yml", with: ".json"))
+                    .appending(path: ShikkiTree.workspaces.rawValue)
+                    .appending(path: entry.workspace)
+                    .appending(path: ShikkiTree.projects.rawValue)
+                    .appending(path: entry.project)
+                    .appending(path: entry.manifestPath.replacingOccurrences(of: ".yml", with: ".json"))
                 guard let data = try? Data(contentsOf: manifestURL) else {
                     stdout.write("\(entry.dotAddress): WARN manifest file not found at \(manifestURL.path)\n")
                     continue
@@ -197,8 +262,21 @@ public struct ShiEnvPlugin: PluginCLISurface {
             }
             return overallExit
 
+        default:
+            return nil
+        }
+    }
+
+    /// Verbs that run the apply pipeline.
+    ///
+    /// Nil when the verb is none of these. One switch over every verb was
+    /// past the fleet complexity limit, so the arms are grouped.
+    private static func executeApplyPipeline(
+        subVerb: String, args: [String], shikkiRoot: URL
+    ) async throws -> Int32? {
+        switch subVerb {
         case "reindex":
-            let workspacesRoot = shikkiRoot.appendingPathComponent("workspaces")
+            let workspacesRoot = shikkiRoot.appending(path: ShikkiTree.workspaces.rawValue)
             let indexActor = MotoEnvironmentIndex(shikkiRoot: shikkiRoot)
             let index = try await indexActor.reindex(workspacesRoot: workspacesRoot)
             print("Reindexed \(index.entries.count) environment(s).")
@@ -207,7 +285,6 @@ public struct ShiEnvPlugin: PluginCLISurface {
         // MARK: Sub-spec #5: remote apply verbs
 
         case "apply":
-            // shi env apply --target <host> [--dry-run | --apply] [--yes] [--all]
             let opts = EnvApplyCommand.Options(
                 dryRun: args.contains("--dry-run"),
                 apply: args.contains("--apply"),
@@ -218,15 +295,12 @@ public struct ShiEnvPlugin: PluginCLISurface {
                 target: argValue(args, flag: "--target"),
                 env: argValue(args, flag: "--env")
             )
-            // Note: orchestrator construction requires live broker / NATS clients.
-            // The PluginRegistration wires the production impls here; tests inject via init.
             fputs("shi env apply: orchestrator not yet wired to production broker in plugin registration.\n", stderr)
             fputs("  Use ConvergeOrchestrator directly (e.g. via shi launch) for production runs.\n", stderr)
-            _ = opts  // silence unused warning
+            _ = opts
             return 1
 
         case "probe":
-            // shi env probe --target <host>
             guard let target = argValue(args, flag: "--target") ?? args.first(where: { !$0.hasPrefix("-") }) else {
                 fputs("Usage: shi env probe --target <host>\n", stderr)
                 return 1
@@ -236,7 +310,6 @@ public struct ShiEnvPlugin: PluginCLISurface {
             return 1
 
         case "converge-history":
-            // shi env converge-history --target <host>
             guard let target = argValue(args, flag: "--target") ?? args.first(where: { !$0.hasPrefix("-") }) else {
                 fputs("Usage: shi env converge-history --target <host>\n", stderr)
                 return 1
@@ -246,8 +319,7 @@ public struct ShiEnvPlugin: PluginCLISurface {
             return 1
 
         default:
-            fputs("Unknown shi env sub-verb: \(subVerb). Available: \(subVerbs.joined(separator: ", "))\n", stderr)
-            return 1
+            return nil
         }
     }
 

@@ -1,6 +1,7 @@
+import CoreKit
 import Foundation
-import ShiSecretsKit
 import ShiSecretsClient
+import ShiSecretsKit
 
 // MARK: - ShiSecretsInjector
 //
@@ -14,7 +15,6 @@ import ShiSecretsClient
 //
 // NEVER writes .env files or any file under /etc/.
 //
-// Spec: features/shi-env-remote-apply-2026-05-31.md §3.1 + BR-SERA-04
 // Memory rule: [[container-secrets-no-file-residency]]
 // Memory rule: [[secret-refs-via-shi-secrets-broker-not-vault-uri]]
 
@@ -51,24 +51,20 @@ public actor ProductionSecretsResolver: SecretsResolverProtocol {
     /// Resolve a `shi-secret://` URI by extracting the key and calling `secret.get`.
     public func resolve(uri: String) async throws -> String {
         let parsedURI = try ShiSecretURI.parse(uri)
-        // BrokerClient.get(name:) takes the qualified key (namespace/key)
         return try await brokerClient.get(name: parsedURI.qualifiedKey)
     }
 
     /// Resolve a `shi-secret://` URI that points to an SSH private key path.
     /// Returns a temp file path or the key content path.
     public func resolveSSHKeyPath(uri: String) async throws -> String {
-        // First try env override (for integration tests)
-        if let override = ProcessInfo.processInfo.environment["BRIDGE_SSH_KEY_PATH"] {
+        if let override = TypedEnvironment.current()[ShiEnvEnvKey.bridgeSSHKeyPath] {
             return override
         }
-        // Resolve the secret value — expected to be a file path or PEM content
         let value = try await resolve(uri: uri)
-        // If the value looks like a file path that exists, return it directly.
-        if value.hasPrefix("/") && FileManager.default.fileExists(atPath: value) {
+        if value.hasPrefix(PathVocabulary.filesystemRoot),
+           FileManager.default.fileExists(atPath: value) {
             return value
         }
-        // Otherwise write the key material to a temp file (mode 600) and return path.
         let tmpPath = NSTemporaryDirectory() + "shi-env-sshkey-\(UUID().uuidString)"
         let data = Data(value.utf8)
         try data.write(to: URL(fileURLWithPath: tmpPath), options: .atomic)
@@ -134,8 +130,6 @@ public actor ShiSecretsInjector {
             )
 
         case .secretsToEnvExecve:
-            // For one-shot: we don't write anything; caller invokes
-            // `shi secrets-to-env --secret KEY=<ref> -- <cmd>` at exec time.
             return ConvergeStep(
                 kind: .injectSecrets,
                 status: dryRun ? .skipped : .done,
@@ -154,7 +148,6 @@ public actor ShiSecretsInjector {
         sshUser: String,
         dryRun: Bool
     ) async throws -> ConvergeStep {
-        // Validate all URIs parse correctly (fail BEFORE any mutation).
         for (_, ref) in secretsRefs {
             _ = try ShiSecretURI.parse(ref)
         }
@@ -168,30 +161,20 @@ public actor ShiSecretsInjector {
             )
         }
 
-        // Build LoadCredential= directives.
-        // Each resolved secret is written to /run/credentials/<unit>/<key>
-        // via a systemd dropin — the broker daemon on the remote host handles
-        // actual resolution.  We write the dropin pointing to the shi-secret:// URIs;
-        // systemd-credentials-decrypt reads them via the broker at service start.
         //
-        // Since the remote host runs the broker, we write a drop-in:
-        //   [Service]
-        //   LoadCredential=KEY:shi-secret://ns/key
-        let dropinLines = secretsRefs.sorted(by: { $0.key < $1.key }).map { (envKey, ref) in
+        let dropinLines = secretsRefs.sorted(by: { $0.key < $1.key }).map { envKey, ref in
             "LoadCredential=\(envKey):\(ref)"
         }
         let dropinContent = "[Service]\n" + dropinLines.joined(separator: "\n") + "\n"
-        let dropinDir = "/etc/systemd/system/\(unit).d"
-        let dropinPath = "\(dropinDir)/99-shi-secrets.conf"
+        let dropinDir = RemoteSystemdPath.dropInDirectory(unit: unit)
+        let dropinPath = RemoteSystemdPath.dropInFile(unit: unit)
 
-        // Ensure dropin directory exists
         _ = try await executor.run(
             host: host,
             user: sshUser,
             command: "mkdir -p \(dropinDir)"
         )
 
-        // Write the dropin (printf to avoid shell escaping issues with <<EOF)
         let escapedContent = dropinContent
             .replacingOccurrences(of: "\\", with: "\\\\")
             .replacingOccurrences(of: "'", with: "'\"'\"'")
@@ -201,7 +184,6 @@ public actor ShiSecretsInjector {
             command: "printf '%s' '\(escapedContent)' > \(dropinPath) && chmod 600 \(dropinPath)"
         )
 
-        // Reload systemd to pick up the dropin
         _ = try await executor.run(
             host: host,
             user: sshUser,
@@ -212,7 +194,29 @@ public actor ShiSecretsInjector {
             kind: .injectSecrets,
             status: .done,
             description: "secrets LoadCredential= for \(unit)",
+            // swiftlint:disable:next hardcoded_path_construction - prose in a message, not a path
             detail: "\(secretsRefs.count) ref(s) injected via systemd LoadCredential= (tmpfs /run/credentials/\(unit)/)"
         )
+    }
+}
+
+/// Paths on the REMOTE host's systemd tree.
+///
+/// A string rather than a `URL`: these name a directory on the Linux box this
+/// command is talking to, and `URL`'s path APIs would model the local filesystem.
+/// The components are still named once here instead of spelled at a call site.
+enum RemoteSystemdPath {
+    private static let separator = PathVocabulary.wireSeparator
+    private static let systemUnitComponents = ["etc", "systemd", "system"]
+    private static let dropInFileName = "99-shi-secrets.conf"
+
+    /// The drop-in directory for `unit`.
+    static func dropInDirectory(unit: String) -> String {
+        separator + (systemUnitComponents + ["\(unit).d"]).joined(separator: separator)
+    }
+
+    /// The shi-secrets drop-in inside ``dropInDirectory(unit:)``.
+    static func dropInFile(unit: String) -> String {
+        dropInDirectory(unit: unit) + separator + dropInFileName
     }
 }

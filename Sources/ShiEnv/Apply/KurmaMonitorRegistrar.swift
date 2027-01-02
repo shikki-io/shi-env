@@ -1,3 +1,4 @@
+import CoreKit
 import Foundation
 
 // MARK: - KurmaMonitorRegistrar
@@ -10,7 +11,6 @@ import Foundation
 // (operational > observability).
 //
 // Per [[kurma-uptime-kuma-nuc-dev]]: kurma is the observability backbone.
-// Spec: features/shi-env-remote-apply-2026-05-31.md §3.1
 
 /// Protocol allowing test injection without a live kurma instance.
 public protocol KurmaClientProtocol: Sendable {
@@ -65,47 +65,54 @@ public actor HTTPKurmaClient: KurmaClientProtocol {
     }
 
     public func isRegistered(slug: String) async throws -> Bool {
-        let url = adminEndpoint.appendingPathComponent("api/v1/monitors")
+        let url = adminEndpoint.appending(path: "api")
+            .appending(path: "v1")
+            .appending(path: "monitors")
         var request = URLRequest(url: url)
         request.setValue("Bearer \(apiToken)", forHTTPHeaderField: "Authorization")
 
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let httpResponse = response as? HTTPURLResponse,
-              httpResponse.statusCode == 200 else {
+              httpResponse.statusCode == 200,
+              let monitors = try? JSONCodec().decode([KurmaMonitorSummary].self, from: data)
+        else {
             return false
         }
-        guard let json = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else {
-            return false
-        }
-        return json.contains { ($0["slug"] as? String) == slug }
+        return monitors.contains { $0.slug == slug }
     }
 
     public func registerMonitor(_ monitor: KurmaMonitor) async throws {
-        let url = adminEndpoint.appendingPathComponent("api/v1/monitors")
+        let url = adminEndpoint.appending(path: "api")
+            .appending(path: "v1")
+            .appending(path: "monitors")
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("Bearer \(apiToken)", forHTTPHeaderField: "Authorization")
 
-        let encoder = JSONEncoder()
+        let encoder = JSONCodec()
         request.httpBody = try encoder.encode(monitor)
 
         let (_, response) = try await URLSession.shared.data(for: request)
         guard let httpResponse = response as? HTTPURLResponse,
-              (200...299).contains(httpResponse.statusCode) else {
+              (200...299).contains(httpResponse.statusCode)
+        else {
             let code = (response as? HTTPURLResponse)?.statusCode ?? -1
             throw KurmaError.registrationFailed(slug: monitor.slug, httpStatus: code)
         }
     }
 
     public func deregisterMonitor(slug: String) async throws {
-        let url = adminEndpoint.appendingPathComponent("api/v1/monitors/\(slug)")
+        let url = adminEndpoint
+            .appending(path: "api")
+            .appending(path: "v1")
+            .appending(path: "monitors")
+            .appending(path: slug)
         var request = URLRequest(url: url)
         request.httpMethod = "DELETE"
         request.setValue("Bearer \(apiToken)", forHTTPHeaderField: "Authorization")
 
         let (_, response) = try await URLSession.shared.data(for: request)
-        // 404 is acceptable (monitor already gone)
         if let httpResponse = response as? HTTPURLResponse,
            httpResponse.statusCode != 404 && !(200...299).contains(httpResponse.statusCode) {
             throw KurmaError.deregistrationFailed(slug: slug, httpStatus: httpResponse.statusCode)
@@ -162,7 +169,6 @@ public actor KurmaMonitorRegistrar {
         do {
             try await client.registerMonitor(monitor)
         } catch {
-            // BR-SERA-06: service stays up on kurma failure — log and return partial failure
             return ConvergeStep(
                 kind: .kurmaRegister,
                 status: .failed,
@@ -212,4 +218,9 @@ public enum KurmaError: Error, LocalizedError, Sendable {
             return "kurma deregistration failed for '\(slug)' (HTTP \(code))."
         }
     }
+}
+
+/// The fields this registrar reads back from Kurma's monitor list.
+struct KurmaMonitorSummary: Decodable {
+    let slug: String
 }

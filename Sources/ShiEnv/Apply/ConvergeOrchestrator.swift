@@ -1,6 +1,7 @@
+import CoreKit
 import Foundation
-import ShiSecretsKit
 import ShiSecretsClient
+import ShiSecretsKit
 
 // MARK: - ConvergeOrchestrator
 //
@@ -15,7 +16,6 @@ import ShiSecretsClient
 //   7. Record ConvergeRecord in @db
 //   8. Emit shikki.env.applied event on NATS
 //
-// Spec: features/shi-env-remote-apply-2026-05-31.md §3.3
 // BR-SERA-01: --dry-run first invocation per target; history in ~/.shikki/run/apply-history/<host>.json
 // BR-SERA-07: --apply REQUIRES --yes OR interactive confirmation
 // BR-SERA-08: ConvergeRecord persisted to @db
@@ -79,17 +79,20 @@ public actor ApplyHistory {
     }
 
     private func historyFile(host: String) -> URL {
-        let sanitized = host.replacingOccurrences(of: "/", with: "_")
+        let sanitized = host.replacingOccurrences(
+            of: PathVocabulary.wireSeparator, with: "_")
             .replacingOccurrences(of: ":", with: "_")
         return shikkiRoot
-            .appendingPathComponent("run/apply-history")
-            .appendingPathComponent("\(sanitized).json")
+            .appending(path: "run")
+            .appending(path: "apply-history")
+            .appending(path: "\(sanitized).json")
     }
 
     public func hasPriorDryRun(host: String) -> Bool {
         let file = historyFile(host: host)
         guard let data = try? Data(contentsOf: file),
-              let json = try? JSONDecoder().decode(HostApplyHistory.self, from: data) else {
+              let json = try? JSONCodec().decode(HostApplyHistory.self, from: data)
+        else {
             return false
         }
         return json.hasDryRun
@@ -101,13 +104,13 @@ public actor ApplyHistory {
             at: file.deletingLastPathComponent(),
             withIntermediateDirectories: true
         )
-        var history = (try? JSONDecoder().decode(
+        var history = (try? JSONCodec().decode(
             HostApplyHistory.self,
             from: Data(contentsOf: file)
         )) ?? HostApplyHistory(host: host)
         history.hasDryRun = true
         history.lastDryRunAt = ISO8601DateFormatter().string(from: Date())
-        let data = try JSONEncoder().encode(history)
+        let data = try JSONCodec().encode(history)
         try data.write(to: file, options: .atomic)
     }
 
@@ -117,12 +120,12 @@ public actor ApplyHistory {
             at: file.deletingLastPathComponent(),
             withIntermediateDirectories: true
         )
-        var history = (try? JSONDecoder().decode(
+        var history = (try? JSONCodec().decode(
             HostApplyHistory.self,
             from: Data(contentsOf: file)
         )) ?? HostApplyHistory(host: host)
         history.lastApplyAt = ISO8601DateFormatter().string(from: Date())
-        let data = try JSONEncoder().encode(history)
+        let data = try JSONCodec().encode(history)
         try data.write(to: file, options: .atomic)
     }
 }
@@ -169,7 +172,6 @@ public actor ConvergeOrchestrator {
         self.natsEmitter = natsEmitter
         self.applyHistory = ApplyHistory(shikkiRoot: shikkiRoot)
         self.kurmaClient = kurmaClient
-        // Default factory creates a real TimedSSHExecutor.
         self.executorFactory = executorFactory ?? { keyPath in
             TimedSSHExecutor(sshKeyPath: keyPath)
         }
@@ -192,17 +194,14 @@ public actor ConvergeOrchestrator {
         output: inout some TextOutputStream
     ) async throws -> [ConvergeResult] {
 
-        // BR-SERA-11: --all requires --i-know-what-im-doing
         if options.all && !options.iKnowWhatImDoing {
             throw ApplyError.allFlagRequiresConfirmation
         }
 
-        // BR-SERA-07: --apply requires --yes or interactive confirmation
         if options.apply && !options.yes {
             throw ApplyError.applyRequiresConfirmation(host: host)
         }
 
-        // BR-SERA-01: --apply without prior --dry-run is refused
         if options.apply {
             let hasPriorRun = await applyHistory.hasPriorDryRun(host: host)
             if !hasPriorRun {
@@ -210,7 +209,6 @@ public actor ConvergeOrchestrator {
             }
         }
 
-        // Step 1+2: build executor with SSH key from shi-secrets broker
         guard let ssh = manifest.provider.ssh else {
             throw ApplyError.missingSSHConfig(host: host)
         }
@@ -218,7 +216,6 @@ public actor ConvergeOrchestrator {
         let sshKeyPath = try await secretsResolver.resolveSSHKeyPath(uri: ssh.key_ref)
         let executor = executorFactory(sshKeyPath)
 
-        // Step 3: probe + plan all services
         var plans: [ConvergePlan] = []
         let services = manifest.services ?? [:]
 
@@ -231,7 +228,6 @@ public actor ConvergeOrchestrator {
                 executor: executor
             )
 
-            // Probe current state
             let probeDict = try await impl.probeRemote()
             let currentState = RemoteServiceState(
                 serviceName: serviceName,
@@ -241,19 +237,15 @@ public actor ConvergeOrchestrator {
                 secretsInjected: false
             )
 
-            // Plan
             let plan = try await impl.planConverge(from: currentState, to: svcManifest)
             plans.append(plan)
 
-            // Display (BR-SERA-12)
             displayPlan(plan, output: &output)
         }
 
-        // Record dry-run history
         if options.dryRun {
             try await applyHistory.recordDryRun(host: host)
             output.write("\n[dry-run] Plan complete. Run with --apply --yes to execute.\n")
-            // Return dry-run results
             return plans.map { plan in
                 ConvergeResult(
                     serviceName: plan.serviceName,
@@ -271,22 +263,18 @@ public actor ConvergeOrchestrator {
             return []
         }
 
-        // Step 5: Execute in canonical order: secrets → dpkg → systemd → Caddyfile → kurma
         var results: [ConvergeResult] = []
         for plan in plans {
             let result = try await executeServicePlan(
                 plan: plan,
                 manifest: manifest,
-                host: host,
-                sshUser: ssh.user,
-                executor: executor,
-                dryRun: false
+                remote: RemoteExecution(
+                    host: host, sshUser: ssh.user, executor: executor, dryRun: false)
             )
             results.append(result)
             output.write(renderResult(result))
         }
 
-        // Step 6: Re-probe verify alignment (best-effort)
         output.write("\n[verify] Re-probing services...\n")
         for result in results where result.succeeded {
             let probeDict = try? await executor.run(
@@ -298,7 +286,6 @@ public actor ConvergeOrchestrator {
             output.write("  \(result.serviceName): \(state)\n")
         }
 
-        // Step 7: Record in @db
         let record = ConvergeRecord(
             host: host,
             env: manifest.addressing.environment,
@@ -308,9 +295,11 @@ public actor ConvergeOrchestrator {
         try await recordPersistor.save(record: record)
         try await applyHistory.recordApply(host: host)
 
-        // Step 8: Emit NATS event (BR-SERA-09)
-        let subject = "shikki.env.applied.\(manifest.addressing.workspace).\(manifest.addressing.environment).\(host.replacingOccurrences(of: ".", with: "-"))"
-        let eventPayload = try JSONEncoder().encode(record)
+        let subject = EnvAppliedSubject.applied(
+            workspace: manifest.addressing.workspace,
+            environment: manifest.addressing.environment,
+            host: host)
+        let eventPayload = try JSONCodec().encode(record)
         try await natsEmitter.publish(subject: subject, payload: eventPayload)
 
         output.write("\n[done] Apply complete. Record ID: \(record.id)\n")
@@ -322,104 +311,24 @@ public actor ConvergeOrchestrator {
     private func executeServicePlan(
         plan: ConvergePlan,
         manifest: EnvironmentManifest,
-        host: String,
-        sshUser: String,
-        executor: any SSHExecutorProtocol,
-        dryRun: Bool
+        remote: RemoteExecution
     ) async throws -> ConvergeResult {
+        let host = remote.host
+        let sshUser = remote.sshUser
+        let executor = remote.executor
+        let dryRun = remote.dryRun
+
         var executedSteps: [ConvergeStep] = []
 
-        // Get service entry
         let serviceEntry = manifest.services?[plan.serviceName]
         let svcManifest = serviceEntry.map { ServiceManifest.from(name: plan.serviceName, entry: $0) }
             ?? ServiceManifest(name: plan.serviceName)
 
-        // Execute in canonical order
         for step in plan.steps {
-            switch step.kind {
-            case .injectSecrets:
-                let injector = ShiSecretsInjector(
-                    resolver: secretsResolver,
-                    executor: executor
-                )
-                let strategy: SecretInjectionStrategy = svcManifest.systemdUnit != nil
-                    ? .systemdLoadCredential(unit: svcManifest.systemdUnit!)
-                    : .secretsToEnvExecve
-                let result = try await injector.inject(
-                    secretsRefs: svcManifest.secretsRefs,
-                    strategy: strategy,
-                    host: host,
-                    sshUser: sshUser,
-                    dryRun: dryRun
-                )
-                executedSteps.append(result)
-
-            case .installPackage:
-                guard let pkg = svcManifest.dpkgPackage,
-                      let ver = svcManifest.dpkgVersion else {
-                    executedSteps.append(step)
-                    continue
-                }
-                let mgr = DpkgPackageManager(executor: executor)
-                let result = try await mgr.executeStep(
-                    package: pkg,
-                    desiredVersion: ver,
-                    host: host,
-                    user: sshUser,
-                    dryRun: dryRun
-                )
-                executedSteps.append(result)
-
-            case .systemdUnit:
-                guard let unit = svcManifest.systemdUnit else {
-                    executedSteps.append(step)
-                    continue
-                }
-                let mgr = SystemdServiceManager(executor: executor)
-                let result = try await mgr.executeStep(
-                    unit: unit,
-                    host: host,
-                    user: sshUser,
-                    dryRun: dryRun
-                )
-                executedSteps.append(result)
-
-            case .syncCaddyfile:
-                // Caddyfile content generation is out-of-scope for W1 (content passed as placeholder)
-                let syncer = CaddyfileSyncer(executor: executor)
-                let result = try await syncer.execute(
-                    desiredContent: "# Generated by shi-env apply\n",
-                    host: host,
-                    user: sshUser,
-                    dryRun: dryRun
-                )
-                executedSteps.append(result)
-
-            case .kurmaRegister:
-                guard let slug = svcManifest.kurmaSlug,
-                      let kurmaClient = kurmaClient else {
-                    executedSteps.append(step)
-                    continue
-                }
-                let monitor = KurmaMonitor(
-                    slug: slug,
-                    name: "\(plan.serviceName) (\(manifest.addressing.environment))",
-                    url: "https://\(host)"
-                )
-                let registrar = KurmaMonitorRegistrar(client: kurmaClient)
-                let result = try await registrar.executeStep(monitor: monitor, dryRun: dryRun)
-                executedSteps.append(result)
-
-            case .kurmaDeregister:
-                guard let slug = svcManifest.kurmaSlug,
-                      let kurmaClient = kurmaClient else {
-                    executedSteps.append(step)
-                    continue
-                }
-                let registrar = KurmaMonitorRegistrar(client: kurmaClient)
-                let result = try await registrar.deregister(slug: slug, dryRun: dryRun)
-                executedSteps.append(result)
-            }
+            executedSteps.append(
+                try await executeStep(
+                    step, plan: plan, manifest: manifest,
+                    svcManifest: svcManifest, remote: remote))
         }
 
         let allSucceeded = executedSteps.allSatisfy {
@@ -466,6 +375,106 @@ public actor ConvergeOrchestrator {
         }
         return out
     }
+
+    /// One step of a service plan.
+    ///
+    /// Split out of ``executeServicePlan`` so that function stays within the fleet
+    /// complexity limit: this is where the per-kind branching lives.
+    private func executeStep(
+        _ step: ConvergeStep,
+        plan: ConvergePlan,
+        manifest: EnvironmentManifest,
+        svcManifest: ServiceManifest,
+        remote: RemoteExecution
+    ) async throws -> ConvergeStep {
+        let host = remote.host
+        let sshUser = remote.sshUser
+        let executor = remote.executor
+        let dryRun = remote.dryRun
+
+        switch step.kind {
+        case .injectSecrets:
+            let injector = ShiSecretsInjector(
+                resolver: secretsResolver,
+                executor: executor
+            )
+            let strategy: SecretInjectionStrategy = svcManifest.systemdUnit != nil
+                ? .systemdLoadCredential(unit: svcManifest.systemdUnit!)
+                : .secretsToEnvExecve
+            let result = try await injector.inject(
+                secretsRefs: svcManifest.secretsRefs,
+                strategy: strategy,
+                host: host,
+                sshUser: sshUser,
+                dryRun: dryRun
+            )
+            return result
+
+        case .installPackage:
+            guard let pkg = svcManifest.dpkgPackage,
+                  let ver = svcManifest.dpkgVersion
+            else {
+                return step
+            }
+            let mgr = DpkgPackageManager(executor: executor)
+            let result = try await mgr.executeStep(
+                package: pkg,
+                desiredVersion: ver,
+                host: host,
+                user: sshUser,
+                dryRun: dryRun
+            )
+            return result
+
+        case .systemdUnit:
+            guard let unit = svcManifest.systemdUnit else {
+                return step
+            }
+            let mgr = SystemdServiceManager(executor: executor)
+            let result = try await mgr.executeStep(
+                unit: unit,
+                host: host,
+                user: sshUser,
+                dryRun: dryRun
+            )
+            return result
+
+        case .syncCaddyfile:
+            let syncer = CaddyfileSyncer(executor: executor)
+            let result = try await syncer.execute(
+                desiredContent: "# Generated by shi-env apply\n",
+                host: host,
+                user: sshUser,
+                dryRun: dryRun
+            )
+            return result
+
+        case .kurmaRegister:
+            guard let slug = svcManifest.kurmaSlug,
+                  let kurmaClient = kurmaClient
+            else {
+                return step
+            }
+            let monitor = KurmaMonitor(
+                slug: slug,
+                name: "\(plan.serviceName) (\(manifest.addressing.environment))",
+                url: "https://\(host)"
+            )
+            let registrar = KurmaMonitorRegistrar(client: kurmaClient)
+            let result = try await registrar.executeStep(monitor: monitor, dryRun: dryRun)
+            return result
+
+        case .kurmaDeregister:
+            guard let slug = svcManifest.kurmaSlug,
+                  let kurmaClient = kurmaClient
+            else {
+                return step
+            }
+            let registrar = KurmaMonitorRegistrar(client: kurmaClient)
+            let result = try await registrar.deregister(slug: slug, dryRun: dryRun)
+            return result
+        }
+    }
 }
 
 // MARK: - ApplyError
@@ -491,4 +500,16 @@ public enum ApplyError: Error, LocalizedError, Sendable {
             return "No services found for host '\(h)' in the inventory."
         }
     }
+
+}
+
+/// Where and how a converge step runs on the remote host.
+///
+/// These four travelled together through every step call; as one value they also
+/// bring ``ConvergeOrchestrator/executeServicePlan`` within the parameter limit.
+struct RemoteExecution {
+    let host: String
+    let sshUser: String
+    let executor: any SSHExecutorProtocol
+    let dryRun: Bool
 }

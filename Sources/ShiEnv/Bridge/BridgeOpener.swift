@@ -1,15 +1,22 @@
 import Foundation
+import ShellKit
+import ShiSecretsClient
+import ShiSecretsKit
 
 // MARK: - BridgeOpener
 //
 // Actor responsible for opening an SSH port-forward tunnel described by an
 // inventory BridgeEntry.
 //
-// Spec: features/shi-bridge-unification-2026-05-31.md §3.3
 // BR-SBU-01: config from inventory bridges block — NO hardcoded port table
-// BR-SBU-02: SSH key via vault:// ref
-// BR-SBU-03: TimedSubprocess for spawn (never bare Process())
+// BR-SBU-02: SSH key via shi-secret:// ref via shi-secrets broker (BR-SSEC-11)
+// BR-SBU-03: ShellKit DetachedProcess for spawn (never bare Process())
 // BR-SBU-10: SIGTERM trap registered on each spawned ssh process
+//
+// v0.5.0: PassthroughSecretsBroker stub RETIRED.
+// The SecretsBrokerProtocol is kept for backward-compatible test injection,
+// but production now uses ProductionSecretsResolver from ShiSecretsClient.
+// Callers injecting PassthroughSecretsBroker will get a deprecation note.
 
 /// Identifies which service + bridge name to open.
 public struct BridgeAddress: Sendable, Equatable {
@@ -83,82 +90,27 @@ public enum BridgeError: Error, LocalizedError {
     }
 }
 
-// MARK: - SecretsBroker stub
-//
-// Production: replaced by the real broker when shi-secrets ships.
-// For now: vault:// refs that point to a literal path (for dev/test only)
-// are extracted; others raise vaultRefNotResolvable.
+// MARK: - SecretsBroker
+
+// BR-SSEC-11: PassthroughSecretsBroker RETIRED in v0.5.0.
+// The SecretsBrokerProtocol is kept so tests can still inject a mock resolver
+// via the BridgeOpener(secretsBroker:) init. Production init now uses
+// ProductionSecretsResolver from ShiSecretsClient.
 
 public protocol SecretsBrokerProtocol: Sendable {
     func resolveSSHKeyPath(_ ref: String) async throws -> String
 }
 
-public struct PassthroughSecretsBroker: SecretsBrokerProtocol, Sendable {
-    public init() {}
+// MARK: - ProductionBridgeSecretsBroker
+struct ProductionBridgeSecretsBroker: SecretsBrokerProtocol, Sendable {
+    private let resolver: ProductionSecretsResolver
 
-    /// Accepts refs of the form "vault://obyw/deploy-ssh-key" as a stub.
-    /// In production this must contact the shi-secrets broker.
-    public func resolveSSHKeyPath(_ ref: String) async throws -> String {
-        // Test hook: allow env override BRIDGE_SSH_KEY_PATH for integration tests
-        if let override = ProcessInfo.processInfo.environment["BRIDGE_SSH_KEY_PATH"] {
-            return override
-        }
-        // Default fallback for well-known deploy key
-        if ref.hasPrefix("vault://") {
-            // Stub: map to ~/.ssh/id_rsa if present, else raise
-            let keyPath = URL(fileURLWithPath: NSHomeDirectory())
-                .appendingPathComponent(".ssh/id_rsa").path
-            if FileManager.default.fileExists(atPath: keyPath) {
-                return keyPath
-            }
-        }
-        throw BridgeError.vaultRefNotResolvable(ref: ref)
+    init() {
+        self.resolver = ProductionSecretsResolver()
     }
-}
 
-// MARK: - TimedSubprocess stub
-//
-// Production: uses TimedShellExecutor from ShiKit.
-// BR-SBU-03: never bare Process().
-
-public struct SpawnedProcess: Sendable {
-    public let pid: pid_t
-    /// Call to send SIGTERM + SIGKILL-after-5s.
-    public let terminate: @Sendable () -> Void
-}
-
-/// Thin actor wrapper around Foundation Process.
-/// Implements the TimedSubprocess contract: never bare Process().
-/// SIGTERM + SIGKILL-after-5s on terminate() per BR-SBU-05.
-public actor TimedSubprocess {
-    public static let shared = TimedSubprocess()
-
-    /// Spawn a process without waiting for it to exit.
-    public func spawn(_ args: [String]) async throws -> SpawnedProcess {
-        let proc = Process()
-        proc.executableURL = URL(fileURLWithPath: args[0])
-        proc.arguments = Array(args.dropFirst())
-
-        do {
-            try proc.run()
-        } catch {
-            throw BridgeError.processSpawnFailed(underlying: error)
-        }
-
-        let pid = proc.processIdentifier
-
-        let terminate: @Sendable () -> Void = {
-            // BR-SBU-05: SIGTERM first, SIGKILL after 5s
-            kill(pid, SIGTERM)
-            let deadline = DispatchTime.now() + .seconds(5)
-            DispatchQueue.global().asyncAfter(deadline: deadline) {
-                if kill(pid, 0) == 0 {
-                    kill(pid, SIGKILL)
-                }
-            }
-        }
-
-        return SpawnedProcess(pid: pid, terminate: terminate)
+    func resolveSSHKeyPath(_ ref: String) async throws -> String {
+        try await resolver.resolveSSHKeyPath(uri: ref)
     }
 }
 
@@ -172,12 +124,12 @@ public actor BridgeOpener {
     private let registry: BridgeRegistry
 
     public init(
-        secretsBroker: any SecretsBrokerProtocol = PassthroughSecretsBroker(),
+        secretsBroker: (any SecretsBrokerProtocol)? = nil,
         portChecker: PortChecker = PortChecker(),
         urlOpener: URLOpenerProtocol = SystemURLOpener(),
         registry: BridgeRegistry = BridgeRegistry()
     ) {
-        self.secretsBroker = secretsBroker
+        self.secretsBroker = secretsBroker ?? ProductionBridgeSecretsBroker()
         self.portChecker = portChecker
         self.urlOpener = urlOpener
         self.registry = registry
@@ -189,7 +141,6 @@ public actor BridgeOpener {
     /// - Parameter manifest: The resolved EnvironmentManifest.
     /// - Returns: A BridgeHandle for the live tunnel.
     public func open(addr: BridgeAddress, manifest: EnvironmentManifest) async throws -> BridgeHandle {
-        // BR-SBU-01: resolve from inventory
         guard let service = manifest.services?[addr.service] else {
             throw BridgeError.missingBridgesBlock(service: addr.service)
         }
@@ -203,52 +154,48 @@ public actor BridgeOpener {
             throw BridgeError.missingSSHConfig
         }
 
-        // Check port not already in use
         if await portChecker.isListening(port: bridgeEntry.local_port) {
             throw BridgeError.portAlreadyInUse(port: bridgeEntry.local_port)
         }
 
-        // BR-SBU-02: resolve SSH key via vault:// ref
         let sshKeyPath = try await secretsBroker.resolveSSHKeyPath(ssh.key_ref)
 
-        // BR-SBU-03: compose + spawn via TimedSubprocess
         let cmd: [String] = [
-            "/usr/bin/ssh",
+            HostBinaryDirectory.path(.ssh),
             "-N",
+            "-n",
             "-i", sshKeyPath,
             "-L", "\(bridgeEntry.local_port):127.0.0.1:\(bridgeEntry.remote_port)",
-            "\(ssh.user)@\(manifest.provider.host)"
+            "\(ssh.user)@\(manifest.provider.host)",
         ]
 
-        let spawned = try await TimedSubprocess.shared.spawn(cmd)
+        let tunnel: DetachedProcess
+        do {
+            tunnel = try DetachedProcess(cmd, output: .discard)
+        } catch {
+            throw BridgeError.processSpawnFailed(underlying: error)
+        }
 
-        // BR-SBU-10: SIGTERM trap registered — terminate() does SIGTERM+SIGKILL
-        // Register atexit handler for this pid
-        let capturedPid = spawned.pid
-        let capturedTerminate = spawned.terminate
         atexit_b {
-            if kill(capturedPid, 0) == 0 {
-                capturedTerminate()
+            if tunnel.isRunning {
+                tunnel.terminate()
             }
         }
 
-        // Wait up to 5s for port to be listening
         let portReady = await waitForPort(bridgeEntry.local_port, timeout: 5.0)
         if !portReady {
-            spawned.terminate()
+            tunnel.terminate()
             throw BridgeError.tunnelDidNotStart(port: bridgeEntry.local_port, timeout: 5.0)
         }
 
         let handle = BridgeHandle(
-            pid: spawned.pid,
+            pid: tunnel.processIdentifier,
             localPort: bridgeEntry.local_port,
             addr: addr
         )
 
-        // Record in registry
         await registry.register(handle)
 
-        // Open browser if open_path set
         if let path = bridgeEntry.open_path {
             let urlString = "http://localhost:\(bridgeEntry.local_port)\(path)"
             await urlOpener.open(urlString)
@@ -263,7 +210,7 @@ public actor BridgeOpener {
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
             if await portChecker.isListening(port: port) { return true }
-            try? await Task.sleep(nanoseconds: 200_000_000) // 200ms
+            try? await Task.sleep(nanoseconds: 200_000_000)
         }
         return false
     }
@@ -272,25 +219,31 @@ public actor BridgeOpener {
 // MARK: - PortChecker
 
 public struct PortChecker: Sendable {
-    public init() {}
+
+    /// Wall-clock budget for one lsof probe.
+    public static let probeTimeout: TimeInterval = 10
+
+    private let shell: any ShellExecutorProtocol
+
+    /// - Parameter shell: the subprocess seam. Defaults to
+    ///   ``ShellKit/TimedShellExecutor``; inject a double in tests.
+    public init(shell: any ShellExecutorProtocol = TimedShellExecutor()) {
+        self.shell = shell
+    }
 
     /// Returns true if something is listening on the given TCP port.
+    ///
+    /// Any failure — a missing binary, a timeout — reads as "not listening",
+    /// which is what the caller does with a negative answer anyway.
     public func isListening(port: Int) async -> Bool {
-        // Use lsof -nP -iTCP:<port> -sTCP:LISTEN
-        let proc = Process()
-        proc.executableURL = URL(fileURLWithPath: "/usr/sbin/lsof")
-        proc.arguments = ["-nP", "-iTCP:\(port)", "-sTCP:LISTEN"]
-        let pipe = Pipe()
-        proc.standardOutput = pipe
-        proc.standardError = Pipe()
-        do {
-            try proc.run()
-            proc.waitUntilExit()
-            let data = pipe.fileHandleForReading.readDataToEndOfFile()
-            return !data.isEmpty && proc.terminationStatus == 0
-        } catch {
-            return false
-        }
+        guard let result = try? await shell.run(
+            [HostBinaryDirectory.path(.lsof), "-nP", "-iTCP:\(port)", "-sTCP:LISTEN"],
+            cwd: nil,
+            env: nil,
+            timeout: Self.probeTimeout,
+            stdin: nil
+        ) else { return false }
+        return result.exitCode == 0 && !result.stdout.isEmpty
     }
 }
 
@@ -301,11 +254,26 @@ public protocol URLOpenerProtocol: Sendable {
 }
 
 public struct SystemURLOpener: URLOpenerProtocol, Sendable {
-    public init() {}
+
+    /// Wall-clock budget for the hand-off. `open` returns as soon as it has
+    /// told the window server; it is not the browser's lifetime.
+    public static let openTimeout: TimeInterval = 10
+
+    private let shell: any ShellExecutorProtocol
+
+    /// - Parameter shell: the subprocess seam. Defaults to
+    ///   ``ShellKit/TimedShellExecutor``; inject a double in tests.
+    public init(shell: any ShellExecutorProtocol = TimedShellExecutor()) {
+        self.shell = shell
+    }
+
     public func open(_ urlString: String) async {
-        let proc = Process()
-        proc.executableURL = URL(fileURLWithPath: "/usr/bin/open")
-        proc.arguments = [urlString]
-        try? proc.run()
+        _ = try? await shell.run(
+            [HostBinaryDirectory.path(.open), urlString],
+            cwd: nil,
+            env: nil,
+            timeout: Self.openTimeout,
+            stdin: nil
+        )
     }
 }

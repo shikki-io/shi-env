@@ -1,4 +1,7 @@
+import CoreKit
 import Foundation
+import ShellKit
+import ShikkiPluginAPI
 
 // MARK: - BackendAdapter
 //
@@ -9,7 +12,6 @@ import Foundation
 // BR-SEV-03: mandatory --dry-run first invocation per target; state persisted
 //             in ~/.shikki/run/env-apply-history/<host>.json.
 //
-// Spec: features/shi-env-verbs-2026-05-31.md §3.3
 
 // MARK: - Types
 
@@ -58,7 +60,7 @@ public struct PlannedAction: Sendable {
 /// Per-service status.
 public struct ServiceStatus: Sendable, Codable {
     public let name: String
-    public let status: String     // "green" | "red" | "unknown"
+    public let status: String
     public let probePath: String?
     public let probeLatencyMs: Double?
     public let detail: String?
@@ -80,13 +82,15 @@ public struct DryRunHistory: Sendable {
 
     private let runDir: URL
 
-    public init(shikkiRoot: URL = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent(".shikki")) {
-        self.runDir = shikkiRoot.appendingPathComponent("run/env-apply-history")
+    public init(shikkiRoot: URL = ShikkiPathLayer.defaultRoot(userHome: URL(filePath: NSHomeDirectory()))) {
+        self.runDir = shikkiRoot.appending(path: "run")
+            .appending(path: "env-apply-history")
     }
 
     private func historyURL(host: String) -> URL {
-        let safeHost = host.replacingOccurrences(of: "/", with: "_")
-        return runDir.appendingPathComponent("\(safeHost).json")
+        let safeHost = host.replacingOccurrences(
+            of: PathVocabulary.wireSeparator, with: "_")
+        return runDir.appending(path: "\(safeHost).json")
     }
 
     /// Returns true if a dry-run has been recorded for `host`.
@@ -97,8 +101,9 @@ public struct DryRunHistory: Sendable {
     /// Record that a dry-run was performed for `host`.
     public func recordDryRun(host: String) throws {
         try FileManager.default.createDirectory(at: runDir, withIntermediateDirectories: true)
-        let record = ["host": host, "dry_run_at": ISO8601DateFormatter().string(from: Date())]
-        let data = try JSONSerialization.data(withJSONObject: record, options: [.prettyPrinted])
+        let record = DryRunRecord(
+            host: host, dryRunAt: ISO8601DateFormatter().string(from: Date()))
+        let data = try JSONCodec(flavour: .pretty).encode(record)
         try data.write(to: historyURL(host: host), options: .atomic)
     }
 }
@@ -136,9 +141,19 @@ public protocol BackendAdapter: Sendable {
 /// Backend implementation for local services (macOS launchd / Linux systemctl).
 public struct LocalBackend: BackendAdapter {
 
-    private let host: String
+    /// Wall-clock budget for one local service-control command.
+    public static let commandTimeout: TimeInterval = 30
 
-    public init(host: String = "127.0.0.1") {
+    private let host: String
+    private let shell: any ShellExecutorProtocol
+
+    /// - Parameter shell: the subprocess seam. Defaults to
+    ///   ``ShellKit/TimedShellExecutor``; inject a double in tests.
+    public init(
+        host: String = "127.0.0.1",
+        shell: any ShellExecutorProtocol = TimedShellExecutor()
+    ) {
+        self.shell = shell
         self.host = host
     }
 
@@ -176,7 +191,6 @@ public struct LocalBackend: BackendAdapter {
     }
 
     public func status(service: String, serviceEntry: ServiceEntry) async throws -> ServiceStatus {
-        // Try HTTP probe first
         if let probes = serviceEntry.observability?.probes, let firstProbe = probes.first {
             let port = serviceEntry.ports?.values.first
             let baseURL = port.map { "http://127.0.0.1:\($0)" } ?? "http://127.0.0.1"
@@ -230,41 +244,20 @@ public struct LocalBackend: BackendAdapter {
         #if os(Linux)
         return try await shell(["systemctl", verb, unit])
         #else
-        // macOS — try launchctl bootstrap/bootout for user agents, or just report not supported
         return ShellResult(exitCode: 1, output: "",
                            error: "systemctl not available on macOS. Use launchctl for \(unit).")
         #endif
     }
 
     private func shell(_ args: [String]) async throws -> ShellResult {
-        return try await withCheckedThrowingContinuation { continuation in
-            let process = Process()
-            process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
-            process.arguments = args
-
-            let outPipe = Pipe()
-            let errPipe = Pipe()
-            process.standardOutput = outPipe
-            process.standardError = errPipe
-
-            // O_CLOEXEC: set via Pipe() on Darwin; set terminationHandler BEFORE launch
-            process.terminationHandler = { _ in }
-
-            do {
-                try process.run()
-            } catch {
-                continuation.resume(throwing: error)
-                return
-            }
-
-            // Drain pipes in parallel (prevent >64KB deadlock)
-            Task.detached {
-                let out = String(data: outPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
-                let err = String(data: errPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
-                process.waitUntilExit()
-                continuation.resume(returning: ShellResult(exitCode: process.terminationStatus, output: out, error: err))
-            }
-        }
+        let result = try await shell.run(
+            args, cwd: nil, env: nil, timeout: Self.commandTimeout, stdin: nil
+        )
+        return ShellResult(
+            exitCode: result.exitCode,
+            output: result.stdoutString,
+            error: result.stderrString
+        )
     }
 }
 
@@ -274,11 +267,23 @@ public struct LocalBackend: BackendAdapter {
 /// Sub-spec #5 (shi env apply) will swap the internals; the protocol surface stays identical.
 public struct RemoteSshBackend: BackendAdapter {
 
+    /// Wall-clock budget for one remote command.
+    public static let commandTimeout: TimeInterval = 30
+
     public let host: String
     public let sshUser: String
     public let sshKeyPath: String?
+    private let shell: any ShellExecutorProtocol
 
-    public init(host: String, sshUser: String = "root", sshKeyPath: String? = nil) {
+    /// - Parameter shell: the subprocess seam. Defaults to
+    ///   ``ShellKit/TimedShellExecutor``; inject a double in tests.
+    public init(
+        host: String,
+        sshUser: String = "root",
+        sshKeyPath: String? = nil,
+        shell: any ShellExecutorProtocol = TimedShellExecutor()
+    ) {
+        self.shell = shell
         self.host = host
         self.sshUser = sshUser
         self.sshKeyPath = sshKeyPath
@@ -318,7 +323,6 @@ public struct RemoteSshBackend: BackendAdapter {
     }
 
     public func status(service: String, serviceEntry: ServiceEntry) async throws -> ServiceStatus {
-        // Probe via SSH curl to loopback on the remote host
         if let probes = serviceEntry.observability?.probes, let firstProbe = probes.first {
             let port = serviceEntry.ports?.values.first ?? 80
             let curlCmd = "curl -s -o /dev/null -w '%{http_code}' --max-time 5 http://127.0.0.1:\(port)\(firstProbe)"
@@ -330,7 +334,6 @@ public struct RemoteSshBackend: BackendAdapter {
             return ServiceStatus(name: service, status: isGreen ? "green" : "red",
                                  probePath: firstProbe, probeLatencyMs: latency, detail: "HTTP \(code)")
         }
-        // Fallback: systemctl is-active
         let unit = serviceEntry.systemd?.unit ?? "\(service).service"
         let result = try await sshRun("systemctl is-active \(unit)")
         let active = result.output.trimmingCharacters(in: .whitespacesAndNewlines) == "active"
@@ -362,37 +365,19 @@ public struct RemoteSshBackend: BackendAdapter {
     }
 
     private func sshRun(_ command: String) async throws -> SshResult {
-        return try await withCheckedThrowingContinuation { continuation in
-            var args = ["/usr/bin/ssh"]
-            if let keyPath = sshKeyPath { args += ["-i", keyPath] }
-            args += ["-o", "BatchMode=yes", "-o", "ConnectTimeout=10",
-                     "\(sshUser)@\(host)", command]
+        var args = [HostBinaryDirectory.path(.ssh), "-n"]
+        if let keyPath = sshKeyPath { args += ["-i", keyPath] }
+        args += ["-o", "BatchMode=yes", "-o", "ConnectTimeout=10",
+                 "\(sshUser)@\(host)", command,]
 
-            let process = Process()
-            process.executableURL = URL(fileURLWithPath: "/usr/bin/ssh")
-            process.arguments = Array(args.dropFirst())
-
-            let outPipe = Pipe()
-            let errPipe = Pipe()
-            process.standardOutput = outPipe
-            process.standardError = errPipe
-
-            process.terminationHandler = { _ in }
-
-            do {
-                try process.run()
-            } catch {
-                continuation.resume(throwing: error)
-                return
-            }
-
-            Task.detached {
-                let out = String(data: outPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
-                let err = String(data: errPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
-                process.waitUntilExit()
-                continuation.resume(returning: SshResult(exitCode: process.terminationStatus, output: out, error: err))
-            }
-        }
+        let result = try await shell.run(
+            args, cwd: nil, env: nil, timeout: Self.commandTimeout, stdin: nil
+        )
+        return SshResult(
+            exitCode: result.exitCode,
+            output: result.stdoutString,
+            error: result.stderrString
+        )
     }
 }
 
@@ -410,8 +395,19 @@ public enum BackendFactory {
             return RemoteSshBackend(
                 host: manifest.provider.host,
                 sshUser: ssh?.user ?? "root",
-                sshKeyPath: nil   // key loaded from vault at runtime; nil = ssh-agent
+                sshKeyPath: nil
             )
         }
+    }
+}
+
+/// The dry-run marker written per host.
+struct DryRunRecord: Encodable {
+    let host: String
+    let dryRunAt: String
+
+    enum CodingKeys: String, CodingKey {
+        case host
+        case dryRunAt = "dry_run_at"
     }
 }

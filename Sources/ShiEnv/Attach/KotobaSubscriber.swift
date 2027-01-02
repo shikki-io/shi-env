@@ -79,6 +79,8 @@ public final class KotobaSubscriber: Sendable {
             return
         }
 
+        // WHY: the subscription owns this child and terminates it on teardown.
+        // swiftlint:disable:next process_outside_shellkit superfluous_disable_command
         let proc = Process()
         proc.executableURL = URL(fileURLWithPath: kotobaPath)
         var args = ["attach", subject]
@@ -88,6 +90,7 @@ public final class KotobaSubscriber: Sendable {
         proc.arguments = args
 
         let outPipe = Pipe()
+        proc.standardInput = FileHandle.nullDevice
         proc.standardOutput = outPipe
         proc.standardError = Pipe()
 
@@ -148,10 +151,12 @@ public final class KotobaSubscriber: Sendable {
         }
         guard let which = HostBinaryDirectory.locate(.which) else { return nil }
 
+        // swiftlint:disable:next process_outside_shellkit superfluous_disable_command
         let proc = Process()
         proc.executableURL = which
         proc.arguments = [HostBinary.kotoba.rawValue]
         let pipe = Pipe()
+        proc.standardInput = FileHandle.nullDevice
         proc.standardOutput = pipe
         proc.standardError = Pipe()
         proc.terminationHandler = { _ in }

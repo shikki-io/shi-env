@@ -1,4 +1,5 @@
 import Foundation
+import ShikkiPluginAPI
 
 // MARK: - AttachOrchestrator
 //
@@ -19,7 +20,6 @@ import Foundation
 // BR-SEV-16: fallback to kotoba CLI shell-out
 // BR-SEV-17: AttachSession handles atomic teardown
 //
-// Spec: features/shi-env-verbs-2026-05-31.md §3.5b
 
 public enum AttachError: Error, LocalizedError {
     case kotobaNotDeclared(host: String)
@@ -46,7 +46,9 @@ public struct AttachOrchestrator: Sendable {
 
     private let shikkiRoot: URL
 
-    public init(shikkiRoot: URL = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent(".shikki")) {
+    public init(
+        shikkiRoot: URL = ShikkiPathLayer.defaultRoot(userHome: URL(filePath: NSHomeDirectory()))
+    ) {
         self.shikkiRoot = shikkiRoot
     }
 
@@ -68,7 +70,6 @@ public struct AttachOrchestrator: Sendable {
 
         let provider = manifest.provider
 
-        // BR-SEV-14: kotoba block must exist and be enabled
         guard let kotoba = provider.kotoba else {
             throw AttachError.kotobaNotDeclared(host: provider.host)
         }
@@ -76,17 +77,11 @@ public struct AttachOrchestrator: Sendable {
             throw AttachError.kotobaNotEnabled(host: provider.host)
         }
 
-        // BR-SEV-15: clock-sync tier check
         let requestedTier = clockSyncTier ?? kotoba.clock_sync_tier.rawValue
         try checkClockSyncTier(requested: requestedTier, declared: kotoba.clock_sync_tier.rawValue)
 
-        // Step 3: clock-sync alignment
-        // ShiTimeClient.shared.alignTo(<tier>) — called via shell stub since
-        // ShiTimeClient is in the shikki monorepo (not a dep of shi-env plugin).
-        // When shi-time-sync ships as a standalone SPM package, replace with direct import.
         await alignClockSync(tier: requestedTier)
 
-        // Step 4+5: build SSH process + kotoba subscriber
         let ssh = manifest.provider.ssh
         guard let sshConfig = ssh else {
             throw AttachError.sshConfigMissing(host: provider.host)
@@ -97,7 +92,6 @@ public struct AttachOrchestrator: Sendable {
 
         let kotobaSubscriber = KotobaSubscriber(subject: kotoba.nats_subject, streams: kotoba.streams)
 
-        // Step 6+7: run session (AttachSession handles teardown order)
         let session = AttachSession(sshProcess: sshProcess, kotobaSubscriber: kotobaSubscriber) { state in
             switch state {
             case .active:
@@ -124,7 +118,6 @@ public struct AttachOrchestrator: Sendable {
     // MARK: - Private
 
     private func checkClockSyncTier(requested: String, declared: String) throws {
-        // Tier ordering: unsynced < app_layer < ntp_lstratum < gptp
         let tierOrder = ["unsynced", "app_layer", "ntp_lstratum", "gptp"]
         let requestedIdx = tierOrder.firstIndex(of: requested) ?? 0
         let declaredIdx = tierOrder.firstIndex(of: declared) ?? 0
@@ -134,26 +127,30 @@ public struct AttachOrchestrator: Sendable {
     }
 
     private func alignClockSync(tier: String) async {
-        // ShiTimeClient stub — replace with direct import when shi-time-sync
-        // ships as a standalone SPM package. Today: best-effort no-op that
-        // logs the requested alignment.
         fputs("  [clock-sync] aligning to tier: \(tier)\n", stderr)
-        // If shikki-cli is available, delegate:
-        // await shell(["shi", "time", "align", "--tier", tier])
     }
 
+    // swiftlint:disable process_outside_shellkit superfluous_disable_command
+    /// The interactive ssh child.
+    ///
+    /// A `Process` rather than a ShellKit run: `AttachSession` owns this handle and
+    /// must be able to terminate it during teardown while the wait happens
+    /// elsewhere. `TerminalProcess.run` completes before it returns, so it cannot
+    /// hand back a handle to cancel.
     private func buildSSHProcess(host: String, user: String, workingDir: String?) -> Process {
         let proc = Process()
-        proc.executableURL = URL(fileURLWithPath: "/usr/bin/ssh")
+        proc.executableURL = HostBinaryDirectory.locate(.ssh)
 
-        var args = ["-t",  // force TTY allocation
+        var args = ["-t",
                     "-o", "StrictHostKeyChecking=accept-new",
                     "-o", "ConnectTimeout=15",
-                    "\(user)@\(host)"]
+                    "\(user)@\(host)",
+        ]
         if let cwd = workingDir {
             args.append("cd \(cwd) && exec $SHELL -l")
         }
         proc.arguments = args
         return proc
     }
+    // swiftlint:enable process_outside_shellkit superfluous_disable_command
 }

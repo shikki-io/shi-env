@@ -1,4 +1,6 @@
 import Foundation
+import ShellKit
+import ShikkiPluginAPI
 
 // MARK: - EnvShellCommand
 //
@@ -9,7 +11,6 @@ import Foundation
 // BR-SEV-13: distinct semantic from `attach`. No kotoba pipeline.
 // Use case: quick debug, log peek, restart a service.
 //
-// Spec: features/shi-env-verbs-2026-05-31.md §3.5b
 
 public struct EnvShellCommand: Sendable {
 
@@ -20,7 +21,7 @@ public struct EnvShellCommand: Sendable {
 
     private let shikkiRoot: URL
 
-    public init(shikkiRoot: URL = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent(".shikki")) {
+    public init(shikkiRoot: URL = ShikkiPathLayer.defaultRoot(userHome: URL(filePath: NSHomeDirectory()))) {
         self.shikkiRoot = shikkiRoot
     }
 
@@ -43,11 +44,15 @@ public struct EnvShellCommand: Sendable {
         }
 
         let manifestURL = shikkiRoot
-            .appendingPathComponent("workspaces/\(entry.workspace)/projects/\(entry.project)")
-            .appendingPathComponent(entry.manifestPath.replacingOccurrences(of: ".yml", with: ".json"))
+            .appending(component: "workspaces")
+            .appending(component: entry.workspace)
+            .appending(component: "projects")
+            .appending(component: entry.project)
+            .appending(path: entry.manifestPath.replacingOccurrences(of: ".yml", with: ".json"))
 
         guard let data = try? Data(contentsOf: manifestURL),
-              let manifest = try? EnvironmentManifest.decode(fromJSON: data) else {
+              let manifest = try? EnvironmentManifest.decode(fromJSON: data)
+        else {
             fputs("Could not load manifest for \(entry.dotAddress)\n", stderr)
             return 1
         }
@@ -74,58 +79,29 @@ public struct EnvShellCommand: Sendable {
 
     // MARK: - Private
 
+    /// An interactive `ssh -t` the operator types into.
+    ///
+    /// `TerminalProcess` owns the shape: the child inherits the real terminal, so
+    /// `ssh -t` can allocate a remote pty and the shell keeps echo, job control and
+    /// window size. A non-zero code is a RESULT here, not an error — a remote shell
+    /// that exits 1 is answering.
     private func sshConnect(host: String, user: String, workingDir: String?) async throws -> Int32 {
-        return try await withCheckedThrowingContinuation { continuation in
-            let proc = Process()
-            proc.executableURL = URL(fileURLWithPath: "/usr/bin/ssh")
-
-            // -t: force TTY; TimedSubprocess-style setup per [[shi-cli-startup-timeout-hardening]]
-            var args = [
-                "-t",
-                "-o", "StrictHostKeyChecking=accept-new",
-                "-o", "ConnectTimeout=15",
-                "\(user)@\(host)"
-            ]
-            if let cwd = workingDir {
-                args.append("cd \(cwd) && exec $SHELL -l")
-            }
-            proc.arguments = args
-
-            // Attach stdio directly to the terminal (foreground TTY)
-            proc.standardInput  = FileHandle.standardInput
-            proc.standardOutput = FileHandle.standardOutput
-            proc.standardError  = FileHandle.standardError
-
-            proc.terminationHandler = { p in
-                continuation.resume(returning: p.terminationStatus)
-            }
-
-            do {
-                try proc.run()
-                proc.waitUntilExit()
-            } catch {
-                continuation.resume(throwing: error)
-            }
+        var args = [
+            "ssh",
+            "-t",
+            "-o", "StrictHostKeyChecking=accept-new",
+            "-o", "ConnectTimeout=15",
+            "\(user)@\(host)",
+        ]
+        if let cwd = workingDir {
+            args.append("cd \(cwd) && exec $SHELL -l")
         }
+        // WHY: unbounded — the operator decides when an interactive session ends.
+        return try await TerminalProcess.run(args, deadline: .unbounded).exitCode
     }
 
+    /// The local login shell, when no remote host is configured.
     private func spawnLocalShell() async throws -> Int32 {
-        return try await withCheckedThrowingContinuation { continuation in
-            let proc = Process()
-            proc.executableURL = URL(fileURLWithPath: "/bin/sh")
-            proc.arguments = ["-l"]
-            proc.standardInput  = FileHandle.standardInput
-            proc.standardOutput = FileHandle.standardOutput
-            proc.standardError  = FileHandle.standardError
-            proc.terminationHandler = { p in
-                continuation.resume(returning: p.terminationStatus)
-            }
-            do {
-                try proc.run()
-                proc.waitUntilExit()
-            } catch {
-                continuation.resume(throwing: error)
-            }
-        }
+        try await TerminalProcess.run(["sh", "-l"], deadline: .unbounded).exitCode
     }
 }

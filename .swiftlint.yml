@@ -225,3 +225,15 @@ custom_rules:
       - doccomment
     message: "TODO/FIXME must carry a reference: FIXME(spec <uuid> W<n>), TODO(backlog <id>), FIXME(memory <name>) or TODO(#<n>)"
     severity: error
+
+  process_outside_shellkit:
+    name: "Process() outside ShellKit"
+    regex: '\bProcess\(\)'
+    excluded_match_kinds:
+      - comment
+      - doccomment
+      - comment.mark
+      - comment.url
+      - string
+    message: "A subprocess goes through ShellKit's ShellExecutorProtocol (TimedShellExecutor), which owns timeouts, process groups and stderr — never a bare Process()"
+    severity: error

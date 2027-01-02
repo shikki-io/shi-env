@@ -1,0 +1,310 @@
+import Foundation
+import ShellKit
+import ShikkiPluginAPI
+
+// MARK: - RemoteManagedServiceImpl
+//
+// Concrete implementation that conforms to the `RemoteManagedService`
+// protocol from `gh:FJ-Studios/shikki-plugin-api` v0.1.4.
+//
+// Each instance represents ONE service (e.g. pocketbase) running on ONE
+// remote host. ShikkiKernel discovers conformers via the plugin registry and
+// drives them through the `shi env apply` pipeline.
+//
+// BR-SERA-02: extends ShikkiKernel ManagedService pattern
+// BR-SERA-03: all SSH via ShellKit TimedShellExecutor (never bare Process())
+// BR-SERA-14: protocol lives in shikki-plugin-api; impl here
+
+/// The SSH authentication strategy.
+public enum SshAuth: Sendable, Equatable {
+    /// Path to an SSH private key file (resolved at apply-time via shi-secrets broker).
+    case keyFile(path: String)
+    /// Use the SSH agent (socket in SSH_AUTH_SOCK).
+    case agent
+}
+
+/// The service manifest describing the desired state for one service.
+public struct ServiceManifest: Sendable, Equatable {
+    public let name: String
+    public let systemdUnit: String?
+    /// dpkg package name + desired version (nil = not managed via dpkg).
+    public let dpkgPackage: String?
+    public let dpkgVersion: String?
+    /// Whether the Caddyfile should be synced for this service.
+    public let manageCaddyfile: Bool
+    /// kurma slug for monitor registration.
+    public let kurmaSlug: String?
+    /// Secret refs from the inventory services[].secrets_refs dict.
+    public let secretsRefs: [String: String]
+
+    public init(
+        name: String,
+        systemdUnit: String? = nil,
+        dpkgPackage: String? = nil,
+        dpkgVersion: String? = nil,
+        manageCaddyfile: Bool = false,
+        kurmaSlug: String? = nil,
+        secretsRefs: [String: String] = [:]
+    ) {
+        self.name = name
+        self.systemdUnit = systemdUnit
+        self.dpkgPackage = dpkgPackage
+        self.dpkgVersion = dpkgVersion
+        self.manageCaddyfile = manageCaddyfile
+        self.kurmaSlug = kurmaSlug
+        self.secretsRefs = secretsRefs
+    }
+
+    /// Build a ServiceManifest from an EnvironmentManifest service entry.
+    public static func from(
+        name: String,
+        entry: ServiceEntry
+    ) -> ServiceManifest {
+        ServiceManifest(
+            name: name,
+            systemdUnit: entry.systemd?.unit,
+            dpkgPackage: nil,
+            dpkgVersion: nil,
+            manageCaddyfile: entry.config_generator != nil,
+            kurmaSlug: entry.observability?.kurma_slug,
+            secretsRefs: entry.secrets_refs ?? [:]
+        )
+    }
+}
+
+/// A concrete RemoteManagedService conformer.
+///
+/// Owns the five sub-managers (systemd / dpkg / caddy / secrets / kurma) and
+/// delegates probe/plan/execute to the `ConvergeOrchestrator`.
+///
+/// Per BR-SERA-14: the `RemoteManagedService` protocol is declared in
+/// `gh:FJ-Studios/shikki-plugin-api`. This type is the plugin-side impl.
+public actor RemoteManagedServiceImpl: RemoteManagedService {
+
+    // MARK: - RemoteManagedService conformance
+
+    public let host: String
+    public let sshUser: String
+
+    // MARK: - Private state
+
+    private let manifest: ServiceManifest
+    private let executor: SSHExecutorProtocol
+
+    // MARK: - Init
+
+    public init(
+        host: String,
+        sshUser: String,
+        manifest: ServiceManifest,
+        executor: SSHExecutorProtocol
+    ) {
+        self.host = host
+        self.sshUser = sshUser
+        self.manifest = manifest
+        self.executor = executor
+    }
+
+    // MARK: - RemoteManagedService
+
+    /// Probe current state by running read-only remote commands.
+    public func probeRemote() async throws -> [String: String] {
+        var result: [String: String] = [:]
+
+        if let unit = manifest.systemdUnit {
+            let output = try await executor.run(
+                host: host,
+                user: sshUser,
+                command: "systemctl is-active \(unit) 2>/dev/null || echo inactive"
+            )
+            result["systemd_state"] = output.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+
+        if let pkg = manifest.dpkgPackage {
+            let output = try await executor.run(
+                host: host,
+                user: sshUser,
+                command: "dpkg-query -W -f='${Version}' \(pkg) 2>/dev/null || echo not-installed"
+            )
+            result["dpkg_version"] = output.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+
+        result["host"] = host
+        result["service"] = manifest.name
+        return result
+    }
+
+    // MARK: - Plan + Execute (used by ConvergeOrchestrator)
+
+    /// Compute the converge plan for this service.
+    func planConverge(
+        from current: RemoteServiceState,
+        to desired: ServiceManifest
+    ) async throws -> ConvergePlan {
+        var steps: [ConvergeStep] = []
+
+        if !desired.secretsRefs.isEmpty {
+            let secretsStatus: ConvergeStepStatus = current.secretsInjected ? .match : .new
+            steps.append(ConvergeStep(
+                kind: .injectSecrets,
+                status: secretsStatus,
+                description: "secrets LoadCredential injection",
+                detail: secretsStatus == .match ? nil : "systemd LoadCredential= (tmpfs /run/credentials)"
+            ))
+        }
+
+        if let desiredVer = desired.dpkgVersion {
+            let currentVer = current.dpkgVersion ?? "not-installed"
+            let dpkgStatus: ConvergeStepStatus = currentVer == desiredVer ? .match : (current.dpkgVersion == nil ? .new : .drift)
+            steps.append(ConvergeStep(
+                kind: .installPackage,
+                status: dpkgStatus,
+                description: "dpkg \(desired.dpkgPackage ?? desired.name)",
+                detail: dpkgStatus == .match ? nil : "\(currentVer) → \(desiredVer)"
+            ))
+        }
+
+        if let unit = desired.systemdUnit {
+            let isActive = current.systemdState == "active"
+            steps.append(ConvergeStep(
+                kind: .systemdUnit,
+                status: isActive ? .match : .drift,
+                description: "systemd unit \(unit)",
+                detail: isActive ? nil : "\(current.systemdState ?? "unknown") → active"
+            ))
+        }
+
+        if desired.manageCaddyfile {
+            steps.append(ConvergeStep(
+                kind: .syncCaddyfile,
+                status: current.caddyfileSHA != nil ? .match : .new,
+                description: "Caddyfile rsync + caddy reload",
+                detail: nil
+            ))
+        }
+
+        if let slug = desired.kurmaSlug {
+            steps.append(ConvergeStep(
+                kind: .kurmaRegister,
+                status: current.kurmaRegistered ? .match : .new,
+                description: "kurma monitor \(slug)",
+                detail: nil
+            ))
+        }
+
+        return ConvergePlan(
+            serviceName: manifest.name,
+            host: host,
+            steps: steps
+        )
+    }
+}
+
+// MARK: - SSHExecutorProtocol
+
+/// Abstraction over SSH command execution.
+/// Production: `TimedSSHExecutor`. Tests: inject `MockSSHExecutor`.
+/// BR-SERA-03: all SSH via ShellKit TimedShellExecutor, never bare Process().
+public protocol SSHExecutorProtocol: Sendable {
+    func run(host: String, user: String, command: String) async throws -> String
+    func run(host: String, user: String, command: String, timeout: TimeInterval) async throws -> String
+}
+
+extension SSHExecutorProtocol {
+    public func run(host: String, user: String, command: String) async throws -> String {
+        try await run(host: host, user: user, command: command, timeout: 30)
+    }
+}
+
+// MARK: - TimedSSHExecutor
+
+/// Production SSH executor over ``ShellKit/TimedShellExecutor`` (BR-SERA-03).
+/// Uses SSH ControlMaster for connection reuse across the apply session.
+public actor TimedSSHExecutor: SSHExecutorProtocol {
+
+    public let sshKeyPath: String
+    private let defaultTimeout: TimeInterval
+    private let shell: any ShellExecutorProtocol
+
+    /// - Parameters:
+    ///   - sshKeyPath: private key handed to `ssh -i`.
+    ///   - defaultTimeout: budget for ``run(host:user:command:)``.
+    ///   - shell: the subprocess seam. Defaults to
+    ///     ``ShellKit/TimedShellExecutor``; inject a double in tests.
+    public init(
+        sshKeyPath: String,
+        defaultTimeout: TimeInterval = 30,
+        shell: any ShellExecutorProtocol = TimedShellExecutor()
+    ) {
+        self.sshKeyPath = sshKeyPath
+        self.defaultTimeout = defaultTimeout
+        self.shell = shell
+    }
+
+    public func run(host: String, user: String, command: String) async throws -> String {
+        try await run(host: host, user: user, command: command, timeout: defaultTimeout)
+    }
+
+    public func run(
+        host: String,
+        user: String,
+        command: String,
+        timeout: TimeInterval
+    ) async throws -> String {
+        let args: [String] = [
+            HostBinaryDirectory.path(.ssh),
+            "-n",
+            "-i", sshKeyPath,
+            "-o", "StrictHostKeyChecking=yes",
+            "-o", "ServerAliveInterval=10",
+            "-o", "ConnectTimeout=15",
+            "-o", "BatchMode=yes",
+            "\(user)@\(host)",
+            command,
+        ]
+
+        let result: ShellCommandResult
+        do {
+            result = try await shell.run(args, cwd: nil, env: nil, timeout: timeout, stdin: nil)
+        } catch ShellError.timeout {
+            throw SSHError.timeout(host: host, command: command, timeout: timeout)
+        } catch {
+            throw SSHError.spawnFailed(underlying: error)
+        }
+
+        guard result.exitCode == 0 else {
+            let stderr = result.stderrString.isEmpty
+                ? "exit \(result.exitCode)"
+                : result.stderrString
+            throw SSHError.commandFailed(
+                host: host,
+                command: command,
+                exitCode: result.exitCode,
+                stderr: stderr
+            )
+        }
+        return String(data: result.stdout, encoding: .utf8) ?? ""
+    }
+}
+
+// MARK: - SSHError
+
+public enum SSHError: Error, LocalizedError, Sendable {
+    case commandFailed(host: String, command: String, exitCode: Int32, stderr: String)
+    case timeout(host: String, command: String, timeout: TimeInterval)
+    case spawnFailed(underlying: Error)
+    case sshKeyResolutionFailed(ref: String)
+
+    public var errorDescription: String? {
+        switch self {
+        case .commandFailed(let h, let c, let code, let err):
+            return "SSH \(h): command '\(c)' exited \(code): \(err)"
+        case .timeout(let h, let c, let t):
+            return "SSH \(h): command '\(c)' timed out after \(Int(t))s."
+        case .spawnFailed(let e):
+            return "SSH spawn failed: \(e.localizedDescription)"
+        case .sshKeyResolutionFailed(let ref):
+            return "SSH key ref '\(ref)' could not be resolved via shi-secrets broker."
+        }
+    }
+}

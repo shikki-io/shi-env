@@ -1,4 +1,5 @@
 import Foundation
+import ShikkiPluginAPI
 
 // MARK: - RuntimeDriftDetector
 //
@@ -8,7 +9,6 @@ import Foundation
 // BR-SELP-03: declared vs running diff; exit code 1 on drift.
 // BR-SELP-05: invocation-only — NO background polling.
 //
-// Spec: features/shi-env-local-prod-parity-2026-05-31.md §3.4
 
 public struct RuntimeDriftDetector: Sendable {
 
@@ -17,7 +17,7 @@ public struct RuntimeDriftDetector: Sendable {
     public struct ServiceState: Sendable {
         public let serviceName: String
         public let version: String?
-        public let status: String        // "green" | "red" | "unknown"
+        public let status: String
         public let kurmaMonitored: Bool
 
         public init(serviceName: String, version: String?, status: String, kurmaMonitored: Bool = false) {
@@ -28,22 +28,23 @@ public struct RuntimeDriftDetector: Sendable {
         }
     }
 
-    public struct DriftItem: Sendable {
-        public enum Kind: String, Sendable {
-            case versionMismatch
-            case portMismatch
-            case missingLocalMirror
-            case migrationsDrift
-            case observabilityGap
-            case schemaMismatch
-        }
+    /// The kind of a ``DriftItem``.
+    public enum DriftItemKind: String, Sendable {
+        case versionMismatch
+        case portMismatch
+        case missingLocalMirror
+        case migrationsDrift
+        case observabilityGap
+        case schemaMismatch
+    }
 
-        public let kind: Kind
+    public struct DriftItem: Sendable {
+        public let kind: DriftItemKind
         public let service: String?
         public let message: String
         public let suggestion: String?
 
-        public init(kind: Kind, service: String? = nil, message: String, suggestion: String? = nil) {
+        public init(kind: DriftItemKind, service: String? = nil, message: String, suggestion: String? = nil) {
             self.kind = kind
             self.service = service
             self.message = message
@@ -96,6 +97,14 @@ public struct RuntimeDriftDetector: Sendable {
     public typealias StateProvider = @Sendable (String, ServiceEntry) async throws -> ServiceState
     public typealias MigrationCounter = @Sendable (String) async throws -> Int
 
+    /// `~/.shikki/run/local`, composed through the plugin path resolver so the
+    /// `.shikki` segment is spelled once, by ``ShikkiTree``, and not here.
+    static var localRunDirectory: URL {
+        ShikkiPathLayer.defaultRoot(userHome: URL(filePath: NSHomeDirectory()))
+            .appending(path: ShikkiTree.run.rawValue)
+            .appending(path: "local")
+    }
+
     private let localStateProvider: StateProvider
     private let prodStateProvider: StateProvider
     private let localMigrationCount: MigrationCounter
@@ -111,7 +120,7 @@ public struct RuntimeDriftDetector: Sendable {
         localStateProvider: @escaping StateProvider = RuntimeDriftDetector.localProbe,
         prodStateProvider: @escaping StateProvider = RuntimeDriftDetector.prodProbe,
         localMigrationCount: @escaping MigrationCounter = RuntimeDriftDetector.countLocalMigrations,
-        prodMigrationCount: @escaping MigrationCounter = RuntimeDriftDetector.countProdMigrations
+        prodMigrationCount: @escaping MigrationCounter = RuntimeDriftDetector.unconfiguredProdMigrations
     ) {
         self.localStateProvider = localStateProvider
         self.prodStateProvider = prodStateProvider
@@ -131,7 +140,6 @@ public struct RuntimeDriftDetector: Sendable {
         let localServices = local.services ?? [:]
         let prodServices  = prod.services ?? [:]
 
-        // 1. Schema drift (port mismatches)
         for (svcName, prodEntry) in prodServices {
             guard let localEntry = localServices[svcName] else {
                 items.append(DriftItem(
@@ -143,7 +151,6 @@ public struct RuntimeDriftDetector: Sendable {
                 continue
             }
 
-            // Port drift
             if let prodPorts = prodEntry.ports, let localPorts = localEntry.ports {
                 for (portName, prodPort) in prodPorts {
                     if let localPort = localPorts[portName], localPort != prodPort {
@@ -158,7 +165,6 @@ public struct RuntimeDriftDetector: Sendable {
             }
         }
 
-        // 2. Runtime drift (version + status)
         for (svcName, prodEntry) in prodServices {
             guard let localEntry = localServices[svcName] else { continue }
 
@@ -177,12 +183,9 @@ public struct RuntimeDriftDetector: Sendable {
                 ))
             }
 
-            if !ps.kurmaMonitored && ps.status == "green" && !ls.kurmaMonitored {
-                // local skipping kurma is expected — not a drift
-            }
+            if !ps.kurmaMonitored && ps.status == "green" && !ls.kurmaMonitored {}
         }
 
-        // 3. Site mirror drift — prod clients not in local
         let prodClients = Set((prod.clients ?? []).map(\.slug))
         let localClients = Set((local.clients ?? []).map(\.slug))
         for slug in prodClients.subtracting(localClients) {
@@ -194,20 +197,7 @@ public struct RuntimeDriftDetector: Sendable {
             ))
         }
 
-        // 4. Migrations drift (pocketbase service only)
-        if prodServices["pocketbase"] != nil {
-            let localCount = (try? await localMigrationCount("pocketbase")) ?? 0
-            let prodCount  = (try? await prodMigrationCount("pocketbase")) ?? 0
-            if prodCount > localCount {
-                let missing = prodCount - localCount
-                items.append(DriftItem(
-                    kind: .migrationsDrift,
-                    service: "pocketbase",
-                    message: "prod has \(missing) unapplied migration(s): prod=\(prodCount) local=\(localCount)",
-                    suggestion: "run `shi env mirror sync`"
-                ))
-            }
-        }
+        items.append(contentsOf: await migrationDrift(prodHasPocketbase: prodServices["pocketbase"] != nil))
 
         return DriftReport(localManifest: local, prodManifest: prod, driftItems: items)
     }
@@ -217,8 +207,8 @@ public struct RuntimeDriftDetector: Sendable {
     public static func localProbe(service: String, entry: ServiceEntry) async throws -> ServiceState {
         let port = entry.ports?.values.first ?? 8080
         let version = extractVersion(from: entry)
-        // Local: check marker file existence as a lightweight liveness indicator
-        let markerPath = (NSHomeDirectory() as NSString).appendingPathComponent(".shikki/run/local/\(service).running")
+        let markerPath = Self.localRunDirectory
+            .appending(path: "\(service).running").path
         let running = FileManager.default.fileExists(atPath: markerPath)
         return ServiceState(serviceName: service, version: version, status: running ? "green" : "unknown",
                             kurmaMonitored: false)
@@ -231,25 +221,82 @@ public struct RuntimeDriftDetector: Sendable {
     }
 
     public static func countLocalMigrations(service: String) async throws -> Int {
-        // Count files in ~/.shikki/run/local/pb_data/pb_migrations/
-        let dir = URL(fileURLWithPath: NSHomeDirectory())
-            .appendingPathComponent(".shikki/run/local/pb_data/pb_migrations")
+        let dir = Self.localRunDirectory
+            .appending(path: "pb_data")
+            .appending(path: "pb_migrations")
         guard let items = try? FileManager.default.contentsOfDirectory(atPath: dir.path) else { return 0 }
         return items.filter { $0.hasSuffix(".js") || $0.hasSuffix(".json") }.count
     }
 
-    public static func countProdMigrations(service: String) async throws -> Int {
-        // Count in the local project checkout (prod-project root mirror)
-        let dir = URL(fileURLWithPath: NSHomeDirectory())
-            .appendingPathComponent(".shikki/workspaces/obyw-one/projects/obyw-one/pb_migrations")
+    /// The default prod counter: it refuses.
+    ///
+    /// There is no honest default, because counting prod migrations needs the
+    /// operator's workspace and project and this package must not ship either.
+    /// Refusing is the point — the previous default silently counted one
+    /// specific operator's checkout and returned 0 for everybody else, which
+    /// reads as "no drift" rather than as "not configured".
+    public static let unconfiguredProdMigrations: MigrationCounter = { _ in
+        throw DriftError.prodMirrorNotConfigured
+    }
+
+    public enum DriftError: Error, Equatable {
+        case prodMirrorNotConfigured
+    }
+
+    /// Counts migrations in the mirrored prod checkout.
+    ///
+    /// `workspace` and `project` name the operator's own repository, so they are
+    /// arguments rather than constants: a value compiled in here would ship one
+    /// operator's identity to every install. A caller with different ones passes
+    /// them; a caller with none does not get a guess.
+    public static func countProdMigrations(
+        service: String, workspace: String, project: String
+    ) async throws -> Int {
+        let dir = ShikkiPathLayer.defaultRoot(userHome: URL(filePath: NSHomeDirectory()))
+            .appending(path: ShikkiTree.workspaces.rawValue)
+            .appending(path: workspace)
+            .appending(path: ShikkiTree.projects.rawValue)
+            .appending(path: project)
+            .appending(path: "pb_migrations")
         guard let items = try? FileManager.default.contentsOfDirectory(atPath: dir.path) else { return 0 }
         return items.filter { $0.hasSuffix(".js") || $0.hasSuffix(".json") }.count
     }
 
     private static func extractVersion(from entry: ServiceEntry) -> String? {
-        // Image tag format: "pocketbase@v0.22" → "v0.22"
         guard let img = entry.image else { return nil }
         let parts = img.components(separatedBy: "@")
         return parts.count == 2 ? parts[1] : nil
     }
+
+    /// Drift between prod and local pocketbase migration counts.
+    ///
+    /// Separate from ``detect(local:prod:)`` so that function stays within the
+    /// fleet complexity limit.
+    private func migrationDrift(prodHasPocketbase: Bool) async -> [DriftItem] {
+        guard prodHasPocketbase else { return [] }
+        var items: [DriftItem] = []
+        // WHY: `?? 0` read an unreadable prod checkout as "in sync", silencing this very check.
+        do {
+            let localCount = try await localMigrationCount("pocketbase")
+            let prodCount = try await prodMigrationCount("pocketbase")
+            if prodCount > localCount {
+                let missing = prodCount - localCount
+                items.append(DriftItem(
+                    kind: .migrationsDrift,
+                    service: "pocketbase",
+                    message: "prod has \(missing) unapplied migration(s): prod=\(prodCount) local=\(localCount)",
+                    suggestion: "run `shi env mirror sync`"
+                ))
+            }
+        } catch {
+            items.append(DriftItem(
+                kind: .migrationsDrift,
+                service: "pocketbase",
+                message: "migration counts unavailable: \(error)",
+                suggestion: "configure the prod mirror (workspace and project), then re-run"
+            ))
+        }
+        return items
+    }
+
 }

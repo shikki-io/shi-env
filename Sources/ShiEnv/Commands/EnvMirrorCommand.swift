@@ -1,4 +1,6 @@
+import CoreKit
 import Foundation
+import ShikkiPluginAPI
 
 // MARK: - EnvMirrorCommand
 //
@@ -8,14 +10,22 @@ import Foundation
 // One-way prod→local only (BR-SELP-04).
 // Atomic per-file (BR-SELP-09).
 //
-// Spec: features/shi-env-local-prod-parity-2026-05-31.md §3.3 (mirror sync row) + §5 TP-SELP-08
 
 public struct EnvMirrorCommand: Sendable {
 
     public struct Options: Sendable {
         public var dryRun: Bool
-        /// Override for prod project root (default: ~/.shikki/workspaces/obyw-one/projects/obyw-one)
+        /// The prod project root. When nil it is composed from ``workspace`` and
+        /// ``project``, which name the operator's own workspace and so are
+        /// configuration, never a default compiled into this command.
         public var sourceRoot: URL?
+
+        /// The workspace holding the prod project, as `EnvAddressing.workspace`
+        /// names it. Required unless ``sourceRoot`` is given outright.
+        public var workspace: String?
+
+        /// The prod project, as `EnvAddressing.project` names it.
+        public var project: String?
         /// Override for local PB instance directory (default: ~/.shikki/run/local)
         public var destinationRoot: URL?
         public var jsonOutput: Bool
@@ -23,10 +33,14 @@ public struct EnvMirrorCommand: Sendable {
         public init(
             dryRun: Bool = false,
             sourceRoot: URL? = nil,
+            workspace: String? = nil,
+            project: String? = nil,
             destinationRoot: URL? = nil,
             jsonOutput: Bool = false
         ) {
             self.dryRun = dryRun
+            self.workspace = workspace
+            self.project = project
             self.sourceRoot = sourceRoot
             self.destinationRoot = destinationRoot
             self.jsonOutput = jsonOutput
@@ -37,7 +51,7 @@ public struct EnvMirrorCommand: Sendable {
     private let syncer: MirrorSync
 
     public init(
-        shikkiRoot: URL = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent(".shikki"),
+        shikkiRoot: URL = ShikkiPathLayer.defaultRoot(userHome: URL(filePath: NSHomeDirectory())),
         syncer: MirrorSync = MirrorSync()
     ) {
         self.shikkiRoot = shikkiRoot
@@ -55,10 +69,19 @@ public struct EnvMirrorCommand: Sendable {
             return 1
         }
 
-        let sourceRoot = options.sourceRoot
-            ?? shikkiRoot.appendingPathComponent("workspaces/obyw-one/projects/obyw-one")
+        guard let sourceRoot = try Self.resolveSourceRoot(options: options, shikkiRoot: shikkiRoot) else {
+            fputs("""
+                shi env mirror sync needs the prod project to mirror FROM.
+                Pass --source-root, or --workspace and --project, or set them in the
+                environment manifest. There is deliberately no default: the previous one
+                named a single operator's own workspace.
+
+                """, stderr)
+            return 1
+        }
         let destRoot = options.destinationRoot
-            ?? shikkiRoot.appendingPathComponent("run/local")
+            ?? shikkiRoot.appending(path: "run")
+                .appending(path: "local")
 
         let syncOpts = MirrorSync.Options(
             dryRun: options.dryRun,
@@ -74,7 +97,7 @@ public struct EnvMirrorCommand: Sendable {
                 if let detail = r.detail { d["detail"] = detail }
                 return d
             }
-            if let data = try? JSONSerialization.data(withJSONObject: obj, options: .prettyPrinted),
+            if let data = try? JSONCodec(flavour: .pretty).encode(obj),
                let str = String(data: data, encoding: .utf8) {
                 outputStream.write(str + "\n")
             }
@@ -94,5 +117,20 @@ public struct EnvMirrorCommand: Sendable {
         }
 
         return 0
+    }
+
+    /// `sourceRoot` outright, else composed from the configured workspace and
+    /// project. Nil when neither is available, which is a usage error and not a
+    /// cue to guess.
+    static func resolveSourceRoot(options: Options, shikkiRoot: URL) throws -> URL? {
+        if let explicit = options.sourceRoot { return explicit }
+        guard let workspace = options.workspace, let project = options.project,
+              !workspace.isEmpty, !project.isEmpty
+        else { return nil }
+        return shikkiRoot
+            .appending(path: ShikkiTree.workspaces.rawValue)
+            .appending(path: workspace)
+            .appending(path: ShikkiTree.projects.rawValue)
+            .appending(path: project)
     }
 }

@@ -44,11 +44,15 @@ public struct EnvShellCommand: Sendable {
         }
 
         let manifestURL = shikkiRoot
-            .appendingPathComponent("workspaces/\(entry.workspace)/projects/\(entry.project)")
+            .appending(component: "workspaces")
+            .appending(component: entry.workspace)
+            .appending(component: "projects")
+            .appending(component: entry.project)
             .appendingPathComponent(entry.manifestPath.replacingOccurrences(of: ".yml", with: ".json"))
 
         guard let data = try? Data(contentsOf: manifestURL),
-              let manifest = try? EnvironmentManifest.decode(fromJSON: data) else {
+              let manifest = try? EnvironmentManifest.decode(fromJSON: data)
+        else {
             fputs("Could not load manifest for \(entry.dotAddress)\n", stderr)
             return 1
         }
@@ -83,7 +87,7 @@ public struct EnvShellCommand: Sendable {
     /// that exits 1 is answering.
     private func sshConnect(host: String, user: String, workingDir: String?) async throws -> Int32 {
         var args = [
-            "/usr/bin/ssh",
+            "ssh",
             "-t",
             "-o", "StrictHostKeyChecking=accept-new",
             "-o", "ConnectTimeout=15",
@@ -98,6 +102,6 @@ public struct EnvShellCommand: Sendable {
 
     /// The local login shell, when no remote host is configured.
     private func spawnLocalShell() async throws -> Int32 {
-        try await TerminalProcess.run(["/bin/sh", "-l"], deadline: .unbounded).exitCode
+        try await TerminalProcess.run(["sh", "-l"], deadline: .unbounded).exitCode
     }
 }

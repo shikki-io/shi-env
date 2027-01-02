@@ -1,5 +1,6 @@
-import Testing
+import CoreKit
 import Foundation
+import Testing
 @testable import ShiEnv
 
 // MARK: - TP-SEV-03 / TP-SEV-04 / TP-SEV-10: up --dry-run / --apply + backend swap
@@ -9,24 +10,29 @@ struct EnvUpCommandTests {
 
     // MARK: - Mock backend
 
-    final class TrackingBackend: BackendAdapter, @unchecked Sendable {
-        var startCallCount = 0
-        var dryRunCount = 0
+    final class TrackingBackend: BackendAdapter, Sendable {
+        private let counts = LockedState<(start: Int, dryRun: Int)>((start: 0, dryRun: 0))
+        var startCallCount: Int { counts.withLock { $0.start } }
+        var dryRunCount: Int { counts.withLock { $0.dryRun } }
 
         func start(service: String, serviceEntry: ServiceEntry, dryRun: Bool) async throws -> BackendResult {
-            if dryRun { dryRunCount += 1 } else { startCallCount += 1 }
+            counts.withLock { if dryRun { $0.dryRun += 1 } else { $0.start += 1 } }
             return BackendResult(host: "test", serviceName: service, action: .start, success: true,
                                  output: dryRun ? "[dry-run] would start \(service)" : "started \(service)")
         }
+
         func stop(service: String, serviceEntry: ServiceEntry, dryRun: Bool) async throws -> BackendResult {
             BackendResult(host: "test", serviceName: service, action: .stop, success: true, output: "")
         }
+
         func restart(service: String, serviceEntry: ServiceEntry, dryRun: Bool) async throws -> BackendResult {
             BackendResult(host: "test", serviceName: service, action: .restart, success: true, output: "")
         }
+
         func status(service: String, serviceEntry: ServiceEntry) async throws -> ServiceStatus {
             ServiceStatus(name: service, status: "green")
         }
+
         func logs(service: String, serviceEntry: ServiceEntry, follow: Bool) async throws -> String { "" }
         func plan(service: String, serviceEntry: ServiceEntry, action: BackendAction) -> PlannedAction {
             PlannedAction(host: "test", serviceName: service, action: action,
@@ -36,17 +42,21 @@ struct EnvUpCommandTests {
 
     private func buildTmpWithIndex() async throws -> URL {
         let tmp = FileManager.default.temporaryDirectory
-            .appendingPathComponent("shi-env-up-\(UUID().uuidString)")
-        let projectDir = tmp.appendingPathComponent("workspaces/ws/projects/proj")
-        let envDir = projectDir.appendingPathComponent(".shikki/env")
+            .appending(path: "shi-env-up-\(UUID().uuidString)")
+        // swiftlint:disable:next hardcoded_path_construction superfluous_disable_command
+        let projectDir = tmp.appending(path: "workspaces/ws/projects/proj")
+        // swiftlint:disable:next hardcoded_shikki_home hardcoded_path_construction superfluous_disable_command
+        let envDir = projectDir.appending(path: ".shikki/env")
         try FileManager.default.createDirectory(at: envDir, withIntermediateDirectories: true)
 
+        // swiftlint:disable hardcoded_shikki_home hardcoded_path_construction superfluous_disable_command
         let motoContent = """
         [environment.local]
         path = ".shikki/env/local.json"
         freshness = "event-tracked"
         """
-        try motoContent.write(to: projectDir.appendingPathComponent(".moto"), atomically: true, encoding: .utf8)
+        // swiftlint:enable hardcoded_shikki_home hardcoded_path_construction superfluous_disable_command
+        try motoContent.write(to: projectDir.appending(path: ".moto"), atomically: true, encoding: .utf8)
 
         let manifest = EnvironmentManifest(
             version: 1,
@@ -54,14 +64,15 @@ struct EnvUpCommandTests {
             provider: ProviderBlock(kind: .local, host: "127.0.0.1"),
             services: ["pocketbase": ServiceEntry(
                 ports: ["http": 8091],
-                systemd: SystemdBlock(unit: "pocketbase.service")
-            )]
+                systemd: SystemdBlock(unit: "pocketbase.service"),
+            ),
+        ]
         )
         let data = try manifest.encodeToJSON()
-        try data.write(to: envDir.appendingPathComponent("local.json"))
+        try data.write(to: envDir.appending(path: "local.json"))
 
         let indexActor = MotoEnvironmentIndex(shikkiRoot: tmp)
-        _ = try await indexActor.reindex(workspacesRoot: tmp.appendingPathComponent("workspaces"))
+        _ = try await indexActor.reindex(workspacesRoot: tmp.appending(path: "workspaces"))
         return tmp
     }
 
@@ -81,7 +92,6 @@ struct EnvUpCommandTests {
         )
         #expect(exitCode == 0)
         #expect(output.contains("[dry-run]"))
-        // No actual start calls
         #expect(backend.startCallCount == 0)
     }
 
@@ -111,7 +121,6 @@ struct EnvUpCommandTests {
         let local = LocalBackend(host: "127.0.0.1")
         let cmd = EnvUpCommand(shikkiRoot: tmp)
         var output = ""
-        // dry-run with explicit LocalBackend
         let exitCode = try await cmd.run(
             address: "ws.proj.local",
             options: .init(dryRun: true),
@@ -137,7 +146,6 @@ struct EnvUpCommandTests {
             backendOverride: remote
         )
         #expect(exitCode == 0)
-        // The plan description for RemoteSshBackend includes "ssh"
         #expect(output.contains("[dry-run]"))
     }
 }

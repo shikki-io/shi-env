@@ -1,0 +1,16 @@
+generated_at = "2026-12-03T07:02:14Z"
+generated_by = "kagami auto-discover --write-cache"
+source_mtime_iso = "2026-08-27T11:06:24Z"
+source_sha = "6d7db65"
+
+[[scopes]]
+discovered_via = "swift-package-ast"
+language = "swift"
+module_patterns = ["ShiEnvTests"]
+name = "ShiEnvTests"
+package_path = "."
+source_paths = ["Tests/ShiEnvTests"]
+test_command = ["swift", "test", "--filter", "ShiEnvTests"]
+test_file_patterns = ["**/ApplyConfirmationTests.swift", "**/ApplyOrderTests.swift", "**/BridgeAddressParseTests.swift", "**/BridgeCompositionTests.swift", "**/BridgeListCommandTests.swift", "**/BridgeOpenerTests.swift", "**/BridgeRegistryTests.swift", "**/ConvergePlanTests.swift", "**/ConvergeRecordPersistenceTests.swift", "**/DryRunGateTests.swift", "**/DryRunTests.swift", "**/EnvAddressExpansionTests.swift", "**/EnvAttachShellDistinctionTests.swift", "**/EnvDiffCommandTests.swift", "**/EnvLintCommandTests.swift", "**/EnvListCommandTests.swift", "**/EnvShowCommandTests.swift", "**/EnvStatusCommandTests.swift", "**/EnvTUIScreenTests.swift", "**/EnvTenantsTests.swift", "**/EnvUpCommandTests.swift", "**/EnvironmentManifestTests.swift", "**/IdempotencyTests.swift", "**/InheritanceResolverTests.swift", "**/LinterTests.swift", "**/LocalEnvStarterTests.swift", "**/LocalInheritanceTests.swift", "**/MockSSHExecutor.swift", "**/MotoEnvironmentIndexTests.swift", "**/NATSEventTests.swift", "**/PartialFailureTests.swift", "**/PublicAdminUrlInDocsCheckTests.swift", "**/RealArtifactFixtureTests.swift", "**/RemoteManagedServiceImplTests.swift", "**/RuntimeDriftDetectorTests.swift", "**/ShiAgencyIntegrationTests.swift", "**/ShiSecretsInjectorTests.swift"]
+test_target_name = "ShiEnvTests"
+type_patterns = ["ApplyConfirmationTests", "ApplyOrderTests", "BridgeAddressParseTests", "BridgeCompositionTests", "BridgeListCommandTests", "BridgeOpenerTests", "BridgeRegistryTests", "ConvergePlanTests", "ConvergeRecordPersistenceTests", "DryRunGateTests", "DryRunTests", "EnvAddressExpansionTests", "EnvAttachShellDistinctionTests", "EnvDiffCommandTests", "EnvLintCommandTests", "EnvListCommandTests", "EnvShowCommandTests", "EnvStatusCommandTests", "EnvTUIScreenTests", "EnvTenantsTests", "EnvUpCommandTests", "EnvironmentManifestTests", "IdempotencyTests", "InheritanceResolverTests", "LinterTests", "LocalEnvStarterTests", "LocalInheritanceTests", "MockSSHExecutor", "MotoEnvironmentIndexTests", "NATSEventTests", "PartialFailureTests", "PublicAdminUrlInDocsCheckTests", "RealArtifactFixtureTests", "RemoteManagedServiceImplTests", "RuntimeDriftDetectorTests", "ShiAgencyIntegrationTests", "ShiSecretsInjectorTests"]

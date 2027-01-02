@@ -29,6 +29,10 @@ let package = Package(
     ],
     dependencies: [
         .package(
+            url: "https://github.com/obyw-one/CoreKit.git",
+            from: "0.25.0"
+        ),
+        .package(
             url: "https://github.com/FJ-Studios/shikki-plugin-api.git",
             from: "0.1.3"
         ),
@@ -37,6 +41,7 @@ let package = Package(
         .target(
             name: "ShiEnv",
             dependencies: [
+                .product(name: "CoreKit", package: "CoreKit"),
                 .product(name: "ShikkiPluginAPI", package: "shikki-plugin-api"),
             ],
             path: "Sources/ShiEnv"

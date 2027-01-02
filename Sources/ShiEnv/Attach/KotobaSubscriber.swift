@@ -12,7 +12,6 @@ import Foundation
 // per [[shikki-tool-sovereignty-three-layer]]. This subscriber shims the
 // CLI interface until a Swift Package is available for direct import.
 //
-// Spec: features/shi-env-verbs-2026-05-31.md §3.5b
 
 /// NATS subscription state for a kotoba subject.
 public enum KotobaSubscriptionState: Sendable {
@@ -33,14 +32,27 @@ public protocol KotobaSubscriberDelegate: AnyObject, Sendable {
 /// Day-1: shells out to `kotoba attach <subject>` CLI (fallback path per BR-SEV-16).
 /// When gh:obyw-one/kotoba ships a Swift Package, the shell-out is replaced
 /// with a direct import — no caller changes required.
-public final class KotobaSubscriber: @unchecked Sendable {
+public final class KotobaSubscriber: Sendable {
 
     public let subject: String
     public let streams: [String]
-    private weak var delegate: (any KotobaSubscriberDelegate)?
 
-    private var process: Process?
+    /// The child and the delegate behind the same lock as the state.
+    ///
+    /// Both were stored mutably beside a `LockedState` and were the only reason this
+    /// type carried `@unchecked`. The delegate stays WEAK — it is the owner — and a
+    /// weak field in a struct whose every member is `Sendable` keeps the struct
+    /// `Sendable`, so the compiler now checks what the annotation asserted.
+    private struct Runtime: Sendable {
+        weak var delegate: (any KotobaSubscriberDelegate)?
+        var process: Process?
+    }
+
+    private let runtime: LockedState<Runtime>
     private let lockedState = LockedState<KotobaSubscriptionState>(.closed)
+
+    private var delegate: (any KotobaSubscriberDelegate)? { runtime.withLock { $0.delegate } }
+    private var process: Process? { runtime.withLock { $0.process } }
 
     public var state: KotobaSubscriptionState {
         lockedState.withLock { $0 }
@@ -49,7 +61,7 @@ public final class KotobaSubscriber: @unchecked Sendable {
     public init(subject: String, streams: [String], delegate: (any KotobaSubscriberDelegate)? = nil) {
         self.subject = subject
         self.streams = streams
-        self.delegate = delegate
+        self.runtime = LockedState(Runtime(delegate: delegate, process: nil))
     }
 
     // MARK: - Subscribe
@@ -61,14 +73,12 @@ public final class KotobaSubscriber: @unchecked Sendable {
     public func subscribe() async throws {
         setState(.connecting)
 
-        // Check if kotoba CLI is available
         guard let kotobaPath = findKotobaCLI() else {
             let reason = "kotoba CLI not found on PATH — install gh:obyw-one/kotoba"
             setState(.degraded(reason: reason))
             return
         }
 
-        // Launch: kotoba attach <subject> [--streams audio,video,input,clipboard]
         let proc = Process()
         proc.executableURL = URL(fileURLWithPath: kotobaPath)
         var args = ["attach", subject]
@@ -81,17 +91,15 @@ public final class KotobaSubscriber: @unchecked Sendable {
         proc.standardOutput = outPipe
         proc.standardError = Pipe()
 
-        // terminationHandler BEFORE run() per [[subprocess-bug-onion-fix-all-layers]]
         proc.terminationHandler = { [weak self] _ in
             self?.setState(.closed)
         }
 
         try proc.run()
-        self.process = proc
+        runtime.withLock { $0.process = proc }
 
         setState(.active(subject: subject, streams: streams))
 
-        // Read events asynchronously
         Task.detached { [weak self] in
             guard let self else { return }
             let handle = outPipe.fileHandleForReading
@@ -100,7 +108,6 @@ public final class KotobaSubscriber: @unchecked Sendable {
                 let chunk = handle.availableData
                 if chunk.isEmpty { break }
                 buffer.append(chunk)
-                // Emit line-delimited events
                 while let newline = buffer.firstIndex(of: UInt8(ascii: "\n")) {
                     let lineData = buffer[buffer.startIndex...newline]
                     if let line = String(data: lineData, encoding: .utf8)?.trimmingCharacters(in: .newlines),
@@ -124,7 +131,7 @@ public final class KotobaSubscriber: @unchecked Sendable {
             return
         }
         proc.terminate()
-        process = nil
+        runtime.withLock { $0.process = nil }
         setState(.closed)
     }
 

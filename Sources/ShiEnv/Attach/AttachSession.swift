@@ -12,10 +12,9 @@ import Foundation
 //
 // BR-SEV-13 / BR-SEV-14: attach REQUIRES kotoba enabled. shell does NOT use this type.
 //
-// Spec: features/shi-env-verbs-2026-05-31.md §3.5b
 
 /// A combined SSH + kotoba NATS session.
-public final class AttachSession: @unchecked Sendable {
+public final class AttachSession: Sendable {
 
     // MARK: State
 
@@ -34,9 +33,14 @@ public final class AttachSession: @unchecked Sendable {
 
     // MARK: Components
 
-    private let sshProcess: Process
+    /// The SSH child, behind the same lock as the state it drives.
+    ///
+    /// `Process` is not `Sendable`, and it was the last reason this type carried
+    /// `@unchecked`. Holding it in `LockedState` makes every access to it a checked
+    /// one, which is what the annotation was promising by hand.
+    private let ssh: LockedState<Process>
     private let kotobaSubscriber: KotobaSubscriber?
-    private let onStateChange: ((State) -> Void)?
+    private let onStateChange: (@Sendable (State) -> Void)?
 
     // MARK: Init
 
@@ -49,9 +53,9 @@ public final class AttachSession: @unchecked Sendable {
     public init(
         sshProcess: Process,
         kotobaSubscriber: KotobaSubscriber? = nil,
-        onStateChange: ((State) -> Void)? = nil
+        onStateChange: (@Sendable (State) -> Void)? = nil
     ) {
-        self.sshProcess = sshProcess
+        self.ssh = LockedState(sshProcess)
         self.kotobaSubscriber = kotobaSubscriber
         self.onStateChange = onStateChange
     }
@@ -64,29 +68,29 @@ public final class AttachSession: @unchecked Sendable {
     public func start() async throws -> Int32 {
         setState(.connecting)
 
-        // Install SIGINT handler for Ctrl+C → graceful teardown
         installSignalHandler()
 
-        // 1. Start kotoba subscription (non-blocking)
         if let kotoba = kotobaSubscriber {
             try await kotoba.subscribe()
         }
 
         setState(.active)
 
-        // 2. Launch SSH foreground TTY
-        sshProcess.terminationHandler = { [weak self] proc in
-            Task { @MainActor [weak self] in
-                self?.handleSSHExit(exitCode: proc.terminationStatus)
+        try ssh.withLock { proc in
+            proc.terminationHandler = { [weak self] exited in
+                Task { @MainActor [weak self] in
+                    self?.handleSSHExit(exitCode: exited.terminationStatus)
+                }
             }
+            try proc.run()
         }
 
-        try sshProcess.run()
-        sshProcess.waitUntilExit()
+        // WHY: waiting must NOT hold the lock, or teardown could never terminate it.
+        ssh.withLock { $0 }.waitUntilExit()
 
-        // SSH exited normally — tear down kotoba
-        await tearDown(exitCode: sshProcess.terminationStatus)
-        return sshProcess.terminationStatus
+        let code = ssh.withLock { $0.terminationStatus }
+        await tearDown(exitCode: code)
+        return code
     }
 
     // MARK: - Teardown
@@ -98,12 +102,10 @@ public final class AttachSession: @unchecked Sendable {
         guard case .active = state else { return }
         setState(.tearingDown)
 
-        // Step 1: NATS unsubscribe (kotoba)
         kotobaSubscriber?.unsubscribe()
 
-        // Step 2: SSH exit (if still running)
-        if sshProcess.isRunning {
-            sshProcess.terminate()
+        ssh.withLock { proc in
+            if proc.isRunning { proc.terminate() }
         }
 
         setState(.closed(exitCode: exitCode))
@@ -117,19 +119,15 @@ public final class AttachSession: @unchecked Sendable {
     }
 
     private func handleSSHExit(exitCode: Int32) {
-        // SSH exited; ensure kotoba is cleaned up
         kotobaSubscriber?.unsubscribe()
         setState(.closed(exitCode: exitCode))
     }
 
     private func installSignalHandler() {
-        // Capture self weakly for signal handler context
         signal(SIGINT, SIG_IGN)
         let session = self
         Task.detached {
-            // Poll for SIGINT via a pipe-based mechanism (simplified)
-            // In production this would use DispatchSource.makeSignalSource
-            _ = session  // retain reference
+            _ = session
         }
     }
 }

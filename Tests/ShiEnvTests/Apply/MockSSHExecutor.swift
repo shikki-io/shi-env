@@ -1,33 +1,41 @@
+import CoreKit
 import Foundation
 @testable import ShiEnv
+
+/// One recorded `run` call.
+struct MockSSHCall: Sendable {
+    let host: String
+    let user: String
+    let command: String
+}
 
 // MARK: - MockSSHExecutor
 //
 // Test double for SSHExecutorProtocol. Records commands and returns canned responses.
 // Shared across all Apply tests.
 
-final class MockSSHExecutor: SSHExecutorProtocol, @unchecked Sendable {
+final class MockSSHExecutor: SSHExecutorProtocol, Sendable {
+    private struct State: Sendable {
+        var calls: [MockSSHCall] = []
+        var responses: [String: String] = [:]
+        var forcedError: Error?
+        var writeCommands: [String] = []
+    }
 
-    // Recorded calls: (host, user, command)
-    private(set) var calls: [(host: String, user: String, command: String)] = []
+    private let state = LockedState(State())
 
-    // Canned responses: command-prefix → output
-    private var responses: [String: String] = [:]
-
-    // If set, every call throws this error
-    var forcedError: Error?
-
-    // Write commands (anything that is not a probe/read)
-    private(set) var writeCommands: [String] = []
+    var calls: [MockSSHCall] { state.withLock { $0.calls } }
+    var writeCommands: [String] { state.withLock { $0.writeCommands } }
+    var forcedError: Error? {
+        get { state.withLock { $0.forcedError } }
+        set { state.withLock { $0.forcedError = newValue } }
+    }
 
     func stub(prefix: String, response: String) {
-        responses[prefix] = response
+        state.withLock { $0.responses[prefix] = response }
     }
 
     func run(host: String, user: String, command: String) async throws -> String {
-        calls.append((host: host, user: user, command: command))
-        if let error = forcedError { throw error }
-        // Track mutating write commands (exclude read-only redirects like 2>/dev/null in probe commands)
         let isMutating = command.contains("systemctl start")
             || command.contains("systemctl enable")
             || command.contains("apt-get install")
@@ -35,15 +43,17 @@ final class MockSSHExecutor: SSHExecutorProtocol, @unchecked Sendable {
             || (command.contains(" > ") && !command.contains("2>/dev/null"))
             || command.contains("mv -f")
             || command.contains("caddy reload")
-        if isMutating {
-            writeCommands.append(command)
-        }
-        for (prefix, response) in responses {
-            if command.hasPrefix(prefix) || command.contains(prefix) {
-                return response
+
+        let outcome: Result<String, Error> = state.withLock { st in
+            st.calls.append(MockSSHCall(host: host, user: user, command: command))
+            if let error = st.forcedError { return .failure(error) }
+            if isMutating { st.writeCommands.append(command) }
+            for (prefix, response) in st.responses where command.hasPrefix(prefix) || command.contains(prefix) {
+                return .success(response)
             }
+            return .success("")
         }
-        return ""
+        return try outcome.get()
     }
 
     func run(host: String, user: String, command: String, timeout: TimeInterval) async throws -> String {
@@ -53,23 +63,46 @@ final class MockSSHExecutor: SSHExecutorProtocol, @unchecked Sendable {
 
 // MARK: - MockSecretsResolver
 
-final class MockSecretsResolver: SecretsResolverProtocol, @unchecked Sendable {
-    var keyPath: String
-    var secretValues: [String: String] = [:]
-    var shouldFail: Bool = false
+final class MockSecretsResolver: SecretsResolverProtocol, Sendable {
+    private struct State: Sendable {
+        var keyPath: String
+        var secretValues: [String: String] = [:]
+        var shouldFail = false
+    }
 
-    init(keyPath: String = "/tmp/test-ssh-key") {
-        self.keyPath = keyPath
+    private let state: LockedState<State>
+
+    var keyPath: String {
+        get { state.withLock { $0.keyPath } }
+        set { state.withLock { $0.keyPath = newValue } }
+    }
+
+    var secretValues: [String: String] {
+        get { state.withLock { $0.secretValues } }
+        set { state.withLock { $0.secretValues = newValue } }
+    }
+
+    var shouldFail: Bool {
+        get { state.withLock { $0.shouldFail } }
+        set { state.withLock { $0.shouldFail = newValue } }
+    }
+
+    init(keyPath: String = FileManager.default.temporaryDirectory.appending(path: "test-ssh-key").path) {
+        state = LockedState(State(keyPath: keyPath))
     }
 
     func resolve(uri: String) async throws -> String {
-        if shouldFail { throw MockError.resolverFailed }
-        return secretValues[uri] ?? "test-secret-value"
+        try state.withLock { st in
+            if st.shouldFail { throw MockError.resolverFailed }
+            return st.secretValues[uri] ?? "test-secret-value"
+        }
     }
 
     func resolveSSHKeyPath(uri: String) async throws -> String {
-        if shouldFail { throw MockError.resolverFailed }
-        return keyPath
+        try state.withLock { st in
+            if st.shouldFail { throw MockError.resolverFailed }
+            return st.keyPath
+        }
     }
 }
 

@@ -1,3 +1,4 @@
+import CoreKit
 import Foundation
 
 // MARK: - EnvProbeCommand
@@ -5,7 +6,6 @@ import Foundation
 // Implements `shi env probe --target <host>` — read-only state probe.
 // Called internally by apply; also available standalone for diagnosis.
 //
-// Spec: features/shi-env-remote-apply-2026-05-31.md §3.2
 
 public struct EnvProbeCommand {
 
@@ -58,8 +58,7 @@ public struct EnvProbeCommand {
         }
 
         if options.jsonOutput {
-            let encoder = JSONEncoder()
-            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+            let encoder = JSONCodec(flavour: .humanReadable)
             if let data = try? encoder.encode(probeResults),
                let json = String(data: data, encoding: .utf8) {
                 outputStream.write(json + "\n")

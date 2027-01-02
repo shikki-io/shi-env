@@ -1,3 +1,4 @@
+import CoreKit
 import Foundation
 
 // MARK: - EnvConvergeHistoryCommand
@@ -6,7 +7,6 @@ import Foundation
 // Queries the @db for recent ConvergeRecords for the given host.
 //
 // BR-SERA-08: ConvergeRecords are persisted to @db and queryable here.
-// Spec: features/shi-env-remote-apply-2026-05-31.md §3.2
 
 public struct EnvConvergeHistoryCommand {
 
@@ -39,8 +39,7 @@ public struct EnvConvergeHistoryCommand {
         }
 
         if options.jsonOutput {
-            let encoder = JSONEncoder()
-            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+            let encoder = JSONCodec(flavour: .humanReadable)
             if let data = try? encoder.encode(records),
                let json = String(data: data, encoding: .utf8) {
                 outputStream.write(json + "\n")

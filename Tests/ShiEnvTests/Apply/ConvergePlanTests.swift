@@ -1,3 +1,4 @@
+import CoreKit
 import XCTest
 @testable import ShiEnv
 
@@ -45,8 +46,6 @@ final class ConvergePlanTests: XCTestCase {
     }
 
     func test_convergePlan_stepOrderIsCanonical() {
-        // Verify the canonical order matches spec §3.3:
-        // secrets → dpkg → systemd → caddyfile → kurma
         let expectedOrder: [ConvergeStepKind] = [
             .injectSecrets, .installPackage, .systemdUnit, .syncCaddyfile, .kurmaRegister
         ]
@@ -73,8 +72,8 @@ final class ConvergePlanTests: XCTestCase {
             wasDryRun: false
         )
 
-        let data = try JSONEncoder().encode(record)
-        let decoded = try JSONDecoder().decode(ConvergeRecord.self, from: data)
+        let data = try JSONCodec().encode(record)
+        let decoded = try JSONCodec().decode(ConvergeRecord.self, from: data)
 
         XCTAssertEqual(decoded.host, record.host)
         XCTAssertEqual(decoded.env, record.env)

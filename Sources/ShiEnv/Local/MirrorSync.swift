@@ -7,7 +7,6 @@ import Foundation
 // Event-triggered: FSEvents watches pb_migrations/, pb_hooks/, sites.yml
 // (BR-SELP-10, per [[event-driven-never-cyclic-refresh]]).
 //
-// Spec: features/shi-env-local-prod-parity-2026-05-31.md §3.3 (mirror sync row)
 
 public struct MirrorSync: Sendable {
 
@@ -50,18 +49,13 @@ public struct MirrorSync: Sendable {
 
     public enum SyncAction: String, Sendable {
         case copied
-        case skipped   // dest already up-to-date (same modification date + size)
-        case deleted   // source removed
+        case skipped
+        case deleted
         case dryRun
     }
 
-    // Canonical subdirectory names mirrored by default.
     public static let canonicalPaths = ["pb_migrations", "pb_hooks"]
 
-    // FileManager is not Sendable in Swift 6; the struct is otherwise pure,
-    // so we keep `nonisolated(unsafe)` here and treat the FM as effectively
-    // immutable (we only call its query/copy/remove methods which are
-    // thread-safe on Darwin's underlying implementation).
     nonisolated(unsafe) private let fm: FileManager
 
     public init(fileManager: FileManager = .default) {
@@ -78,17 +72,17 @@ public struct MirrorSync: Sendable {
         let paths = Self.canonicalPaths + options.extraPaths
 
         for rel in paths {
-            let src = options.sourceRoot.appendingPathComponent(rel)
+            let src = options.sourceRoot.appending(path: rel)
             guard fm.fileExists(atPath: src.path) else { continue }
 
-            let dst = options.destinationRoot.appendingPathComponent(rel)
+            let dst = options.destinationRoot.appending(path: rel)
 
             var isDir: ObjCBool = false
             if fm.fileExists(atPath: src.path, isDirectory: &isDir), isDir.boolValue {
                 try fm.createDirectory(at: dst, withIntermediateDirectories: true)
                 let children = try fm.contentsOfDirectory(at: src, includingPropertiesForKeys: [.contentModificationDateKey, .fileSizeKey])
                 for child in children {
-                    let childDst = dst.appendingPathComponent(child.lastPathComponent)
+                    let childDst = dst.appending(path: child.lastPathComponent)
                     let r = try syncFile(from: child, to: childDst, dryRun: options.dryRun)
                     results.append(r)
                 }
@@ -111,7 +105,6 @@ public struct MirrorSync: Sendable {
                               detail: "[dry-run] would copy \(src.path)")
         }
 
-        // Check if dest already matches (mtime + size equality for speed)
         if fm.fileExists(atPath: dst.path) {
             let srcAttrs  = try fm.attributesOfItem(atPath: src.path)
             let dstAttrs  = try fm.attributesOfItem(atPath: dst.path)
@@ -124,9 +117,8 @@ public struct MirrorSync: Sendable {
             }
         }
 
-        // Atomic: write to .tmp sibling then rename
         let tmp = dst.deletingLastPathComponent()
-                     .appendingPathComponent(".\(dst.lastPathComponent).tmp")
+                     .appending(path: ".\(dst.lastPathComponent).tmp")
 
         try? fm.removeItem(at: tmp)
         try fm.copyItem(at: src, to: tmp)
@@ -139,11 +131,16 @@ public struct MirrorSync: Sendable {
 
 // MARK: - MirrorSyncWatcher
 
+// swiftlint:disable unchecked_sendable_annotation superfluous_disable_command
 /// FSEvents-based watcher that triggers MirrorSync when observed paths change.
-/// Satisfies BR-SELP-10 (event-driven, never cyclic refresh).
 ///
-/// Usage: create, call `start()`, then `stop()` when done.
+/// `@unchecked` is earned rather than inherited: this type holds an
+/// `FSEventStreamRef`, which is an `OpaquePointer`, whose conformance to
+/// `Sendable` is explicitly unavailable, so the state cannot go behind
+/// `LockedState` and stay checked. Both handles are touched only from the
+/// watcher's own queue.
 public final class MirrorSyncWatcher: @unchecked Sendable {
+    // swiftlint:enable unchecked_sendable_annotation superfluous_disable_command
 
     public struct Config: Sendable {
         /// Paths under `sourceRoot` to watch (e.g. "pb_migrations").
@@ -181,7 +178,7 @@ public final class MirrorSyncWatcher: @unchecked Sendable {
         guard stream == nil else { return }
 
         let watchURLs = config.watchedPaths.map {
-            config.options.sourceRoot.appendingPathComponent($0).path as CFString
+            config.options.sourceRoot.appending(path: $0).path as CFString
         }
         let pathsToWatch = watchURLs as CFArray
 

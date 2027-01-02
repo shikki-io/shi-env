@@ -7,7 +7,6 @@ final class IdempotencyTests: XCTestCase {
 
     func test_systemdManager_alreadyActive_returnsMatch() async throws {
         let executor = MockSSHExecutor()
-        // Host already has unit active + enabled
         executor.stub(prefix: "systemctl show", response: "active\nrunning\nenabled")
 
         let mgr = SystemdServiceManager(executor: executor)
@@ -42,23 +41,13 @@ final class IdempotencyTests: XCTestCase {
     func test_caddyfileSyncer_unchangedSHA_returnsMatch() async throws {
         let content = "# Caddyfile content"
 
-        // planStep is a synchronous method — we test it directly.
-        // Compute the expected SHA by using the same hash logic used in planStep.
-        // We use DpkgPackageManager's planStep as a model — CaddyfileSyncer.planStep
-        // is a sync method on the actor that we can call from a test via await.
         let executor = MockSSHExecutor()
         let syncer = CaddyfileSyncer(executor: executor)
 
-        // First, get the actual SHA that planStep computes internally.
-        // We probe with a state that will produce MATCH — we need SHA to match.
-        // The simplest approach: test the NEW path (nil SHA → .new) and MATCH path separately.
-
-        // Test NEW path (no current file)
         let newState = CaddyfileState(remoteSHA: nil)
         let newStep = await syncer.planStep(desiredContent: content, currentState: newState)
         XCTAssertEqual(newStep.status, .new)
 
-        // Test DRIFT path (wrong SHA)
         let driftState = CaddyfileState(remoteSHA: "deadbeef")
         let driftStep = await syncer.planStep(desiredContent: content, currentState: driftState)
         XCTAssertEqual(driftStep.status, .drift)
@@ -71,7 +60,6 @@ final class IdempotencyTests: XCTestCase {
             name: "pocketbase (prod)",
             url: "https://192.0.2.1"
         )
-        // Pre-register
         try await kurmaClient.registerMonitor(monitor)
 
         let registrar = KurmaMonitorRegistrar(client: kurmaClient)

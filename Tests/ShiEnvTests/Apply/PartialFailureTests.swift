@@ -7,9 +7,7 @@ final class PartialFailureTests: XCTestCase {
 
     func test_dpkgManager_failedStep_throwsSSHError() async throws {
         let executor = MockSSHExecutor()
-        // Probe reports old version
         executor.stub(prefix: "dpkg-query", response: "0.21.0\tinstall ok installed")
-        // All subsequent commands fail (simulating apt-get failure)
         executor.forcedError = SSHError.commandFailed(
             host: "192.0.2.1",
             command: "apt-get install",
@@ -30,7 +28,6 @@ final class PartialFailureTests: XCTestCase {
             XCTFail("Expected SSHError.commandFailed to be thrown")
         } catch let err as SSHError {
             if case .commandFailed = err {
-                // Expected — error propagates to caller; no auto-rollback per spec §3.5
             } else {
                 XCTFail("Wrong SSHError: \(err)")
             }
@@ -46,7 +43,6 @@ final class PartialFailureTests: XCTestCase {
             url: "https://192.0.2.1"
         )
 
-        // Should NOT throw — kurma failure is non-fatal (BR-SERA-06)
         let result = try await registrar.executeStep(monitor: monitor, dryRun: false)
 
         XCTAssertEqual(result.status, .failed)
@@ -95,5 +91,6 @@ actor FailingKurmaClient: KurmaClientProtocol {
     func registerMonitor(_ monitor: KurmaMonitor) async throws {
         throw KurmaError.registrationFailed(slug: monitor.slug, httpStatus: 500)
     }
+
     func deregisterMonitor(slug: String) async throws {}
 }

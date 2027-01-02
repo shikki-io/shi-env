@@ -14,7 +14,7 @@ final class DryRunTests: XCTestCase {
 
     override func setUp() async throws {
         shikkiRoot = URL(fileURLWithPath: NSTemporaryDirectory())
-            .appendingPathComponent("shienv-test-\(UUID().uuidString)")
+            .appending(path: "shienv-test-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: shikkiRoot, withIntermediateDirectories: true)
 
         executor = MockSSHExecutor()
@@ -22,7 +22,6 @@ final class DryRunTests: XCTestCase {
         persistor = MockConvergeRecordPersistor()
         nats = MockNATSEmitter()
 
-        // Capture executor in factory to inject the mock (avoids real SSH connections)
         let capturedExecutor = executor!
         orchestrator = ConvergeOrchestrator(
             shikkiRoot: shikkiRoot,
@@ -32,7 +31,6 @@ final class DryRunTests: XCTestCase {
             executorFactory: { _ in capturedExecutor }
         )
 
-        // Stub SSH probes
         executor.stub(prefix: "systemctl is-active", response: "inactive")
     }
 
@@ -53,20 +51,16 @@ final class DryRunTests: XCTestCase {
             output: &output
         )
 
-        // All steps should be SKIPPED (dry-run)
         for result in results {
             XCTAssertTrue(result.wasDryRun)
         }
 
-        // No records should be saved to @db (dry-run)
         let saved = await persistor.savedRecords
         XCTAssertTrue(saved.isEmpty, "dry-run must not persist to @db")
 
-        // No NATS events
         let published = await nats.published
         XCTAssertTrue(published.isEmpty, "dry-run must not emit NATS events")
 
-        // No SSH write commands
         XCTAssertTrue(executor.writeCommands.isEmpty, "dry-run must issue zero SSH writes")
 
         XCTAssertTrue(output.contains("dry-run"), "output must mention dry-run")

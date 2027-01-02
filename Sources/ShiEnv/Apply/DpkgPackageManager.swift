@@ -6,7 +6,6 @@ import Foundation
 // Operations: probe installed version, install/upgrade to a specific version.
 //
 // BR-SERA-03: all SSH via TimedSSHExecutor.
-// Spec: features/shi-env-remote-apply-2026-05-31.md §3.1
 
 /// Installed state of a single package.
 public struct DpkgPackageState: Sendable, Equatable {
@@ -106,7 +105,6 @@ public actor DpkgPackageManager {
             )
         }
 
-        // Pin via apt-get (DEBIAN_FRONTEND=noninteractive for non-interactive CI-safe install)
         _ = try await executor.run(
             host: host,
             user: user,

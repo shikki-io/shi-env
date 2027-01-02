@@ -1,5 +1,6 @@
 import Foundation
 import ShellKit
+import ShikkiPluginAPI
 
 // MARK: - EnvShellCommand
 //
@@ -10,7 +11,6 @@ import ShellKit
 // BR-SEV-13: distinct semantic from `attach`. No kotoba pipeline.
 // Use case: quick debug, log peek, restart a service.
 //
-// Spec: features/shi-env-verbs-2026-05-31.md §3.5b
 
 public struct EnvShellCommand: Sendable {
 
@@ -21,7 +21,7 @@ public struct EnvShellCommand: Sendable {
 
     private let shikkiRoot: URL
 
-    public init(shikkiRoot: URL = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent(".shikki")) {
+    public init(shikkiRoot: URL = ShikkiPathLayer.defaultRoot(userHome: URL(filePath: NSHomeDirectory()))) {
         self.shikkiRoot = shikkiRoot
     }
 
@@ -48,7 +48,7 @@ public struct EnvShellCommand: Sendable {
             .appending(component: entry.workspace)
             .appending(component: "projects")
             .appending(component: entry.project)
-            .appendingPathComponent(entry.manifestPath.replacingOccurrences(of: ".yml", with: ".json"))
+            .appending(path: entry.manifestPath.replacingOccurrences(of: ".yml", with: ".json"))
 
         guard let data = try? Data(contentsOf: manifestURL),
               let manifest = try? EnvironmentManifest.decode(fromJSON: data)

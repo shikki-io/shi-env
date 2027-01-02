@@ -1,4 +1,5 @@
 import Foundation
+import ShikkiPluginAPI
 
 // MARK: - LocalEnvStarter
 //
@@ -9,7 +10,6 @@ import Foundation
 // BR-SELP-08: non-privileged ports by default (8080/8443).
 // BR-SELP-15: checks Caddy root CA trust before starting Caddy.
 //
-// Spec: features/shi-env-local-prod-parity-2026-05-31.md §3.1 + §3.8
 
 public struct LocalEnvStarter: Sendable {
 
@@ -40,7 +40,7 @@ public struct LocalEnvStarter: Sendable {
         public let serviceName: String
         public let success: Bool
         public let output: String
-        public let skipped: Bool   // idempotent skip
+        public let skipped: Bool
 
         public init(serviceName: String, success: Bool, output: String, skipped: Bool = false) {
             self.serviceName = serviceName
@@ -57,8 +57,9 @@ public struct LocalEnvStarter: Sendable {
     public init(
         backend: any BackendAdapter = LocalBackend(),
         trustChecker: CaddyTrustChecker = CaddyTrustChecker(),
-        runDir: URL = URL(fileURLWithPath: NSHomeDirectory())
-            .appendingPathComponent(".shikki/run/local")
+        runDir: URL = ShikkiPathLayer.defaultRoot(userHome: URL(filePath: NSHomeDirectory()))
+            .appending(path: ShikkiTree.run.rawValue)
+            .appending(path: "local")
     ) {
         self.backend = backend
         self.trustChecker = trustChecker
@@ -82,7 +83,6 @@ public struct LocalEnvStarter: Sendable {
             return results
         }
 
-        // BR-SELP-15: Caddy trust check before starting Caddy
         if services["caddy"] != nil && !options.dryRun && !options.skipTrustCheck {
             let trusted = try await trustChecker.isCAInstalled()
             if !trusted {
@@ -98,7 +98,6 @@ public struct LocalEnvStarter: Sendable {
         }
 
         for (serviceName, serviceEntry) in services.sorted(by: { $0.key < $1.key }) {
-            // Idempotency: check state marker
             if !options.force && !options.dryRun {
                 let marker = stateMarker(for: serviceName)
                 if FileManager.default.fileExists(atPath: marker.path) {
@@ -165,7 +164,7 @@ public struct LocalEnvStarter: Sendable {
     // MARK: State markers
 
     private func stateMarker(for service: String) -> URL {
-        runDir.appendingPathComponent("\(service).running")
+        runDir.appending(path: "\(service).running")
     }
 
     private func writeStateMarker(for service: String) throws {

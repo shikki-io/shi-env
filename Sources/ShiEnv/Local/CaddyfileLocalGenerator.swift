@@ -6,7 +6,6 @@ import Foundation
 // No mkcert dependency — Caddy provisions its own internal CA.
 // Iterates `manifest.clients[]` for per-tenant blocks (BR-SELP-13).
 //
-// Spec: features/shi-env-local-prod-parity-2026-05-31.md §3.2 (caddyfile-local) + §3.8
 
 public struct CaddyfileLocalGenerator: Sendable {
 
@@ -50,7 +49,6 @@ public struct CaddyfileLocalGenerator: Sendable {
         var blocks: [String] = []
         var hosts: [String] = []
 
-        // Global options block
         blocks.append("""
         {
         \thttp_port \(options.httpPort)
@@ -58,7 +56,6 @@ public struct CaddyfileLocalGenerator: Sendable {
         }
         """)
 
-        // Per-service blocks
         let services = (manifest.services ?? [:]).sorted(by: { $0.key < $1.key })
         for (svcName, svc) in services {
             let hostname = "\(svcName).dev"
@@ -68,7 +65,6 @@ public struct CaddyfileLocalGenerator: Sendable {
             hosts.append(hostname)
         }
 
-        // home.dev catch-all hub
         let homeBlock = """
         home.dev {
         \ttls internal
@@ -78,9 +74,8 @@ public struct CaddyfileLocalGenerator: Sendable {
         blocks.append(homeBlock)
         hosts.insert("home.dev", at: 0)
 
-        // Per-tenant client blocks (BR-SELP-13)
         if !options.skipPerTenant {
-            for client in (manifest.clients ?? []) {
+            for client in manifest.clients ?? [] {
                 let hostname = "\(client.slug).dev"
                 if !hosts.contains(hostname) {
                     let block = clientBlock(client: client, hostname: hostname, services: manifest.services ?? [:])
@@ -112,7 +107,6 @@ public struct CaddyfileLocalGenerator: Sendable {
         let pocketbasePort = services["pocketbase"]?.ports?["http"] ?? 8091
         let caddyPort = services["caddy"]?.ports?["http"] ?? 8080
 
-        // Per-spec §3.6: per-client storybook and path-based routing
         var handleBlocks = ""
 
         if let scopes = client.scopes, scopes.contains("storybook") {
@@ -124,7 +118,6 @@ public struct CaddyfileLocalGenerator: Sendable {
         """
         }
 
-        // API routes delegated to PocketBase
         if let scopes = client.scopes, scopes.contains("backend") || scopes.contains("api") {
             handleBlocks += """
 

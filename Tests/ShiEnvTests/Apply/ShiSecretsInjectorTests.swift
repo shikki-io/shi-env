@@ -1,6 +1,6 @@
+import ShiSecretsKit
 import XCTest
 @testable import ShiEnv
-import ShiSecretsKit
 
 // Tests for ShiSecretsInjector — validates shi-secrets broker integration
 // and the NEVER-.env-file contract.
@@ -29,7 +29,6 @@ final class ShiSecretsInjectorTests: XCTestCase {
         let executor = MockSSHExecutor()
         let injector = ShiSecretsInjector(resolver: resolver, executor: executor)
 
-        // vault:// ref must be rejected per [[secret-refs-via-shi-secrets-broker-not-vault-uri]]
         do {
             _ = try await injector.inject(
                 secretsRefs: ["OLD_KEY": "vault://obyw/some-secret"],
@@ -40,7 +39,6 @@ final class ShiSecretsInjectorTests: XCTestCase {
             )
             XCTFail("Expected ShiSecretURI.ParseError for vault:// ref")
         } catch {
-            // Any error is acceptable — the key constraint is NO remote writes happened
             XCTAssertTrue(executor.writeCommands.isEmpty, "Must not write to remote after parse error")
         }
     }
@@ -75,26 +73,18 @@ final class ShiSecretsInjectorTests: XCTestCase {
             dryRun: false
         )
 
-        // secretsToEnvExecve strategy resolves at exec-time — no remote write
         XCTAssertEqual(result.status, .done)
         XCTAssertTrue(executor.writeCommands.isEmpty, "secrets-to-env execve must not write files")
         XCTAssertTrue(result.detail?.contains("secrets-to-env") == true)
     }
 
     func test_productionSecretsResolver_parsesShiSecretURI() async throws {
-        // Verify that shi-secret:// URIs parse correctly
-        // (no live broker needed — just URI parsing validation)
         let uri = "shi-secret://obyw/deploy-key"
 
-        // This should not throw
         _ = try ShiSecretURI.parse(uri)
     }
 
     func test_bridgeOpener_usesProductionResolver_notPassthrough() {
-        // BridgeOpener default init must use ProductionBridgeSecretsBroker,
-        // NOT the retired PassthroughSecretsBroker.
-        // We verify this by checking the type name — PassthroughSecretsBroker
-        // no longer exists in the public surface.
         XCTAssertFalse(
             "\(BridgeOpener.self)".contains("Passthrough"),
             "BridgeOpener must not reference PassthroughSecretsBroker in default init"

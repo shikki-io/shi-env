@@ -78,9 +78,7 @@ let package = Package(
             ],
             path: "Tests/ShiEnvTests",
             exclude: [
-                // Bridge/Fixtures duplicates are superseded by Fixtures/Bridge/
-                // These .md files live at Bridge/Fixtures/ (old layout) and are not
-                // used directly — tests create temp dirs at runtime.
+                // WHY: old layout superseded by Fixtures/Bridge/; excluded not deleted, as SwiftPM errors on an undeclared file under a target path.
                 "Bridge/Fixtures",
             ],
             resources: [

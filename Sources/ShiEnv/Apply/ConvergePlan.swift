@@ -5,7 +5,6 @@ import Foundation
 // Types describing the declarative plan to bring a remote host into
 // alignment with its inventory manifest.
 //
-// Spec: features/shi-env-remote-apply-2026-05-31.md §3.3 + BR-SERA-08
 // All step kinds mirror the apply flow order: secrets → dpkg → systemd →
 // Caddyfile → kurma.
 

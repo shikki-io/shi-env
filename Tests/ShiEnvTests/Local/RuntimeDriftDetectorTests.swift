@@ -1,5 +1,5 @@
-import Testing
 import Foundation
+import Testing
 @testable import ShiEnv
 
 // MARK: - TP-SELP-04 + TP-SELP-05: RuntimeDriftDetector version drift + exit codes
@@ -28,13 +28,12 @@ struct RuntimeDriftDetectorTests {
                     observability: env == "prod"
                         ? ObservabilityEntry(kurma_slug: "pocketbase-obyw-prod", probes: ["/api/health"])
                         : nil
-                )
+                ),
             ],
             clients: clients.isEmpty ? nil : clients
         )
     }
 
-    // Lightweight state provider for tests — no network
     private func stubProvider(
         version: String?,
         status: String = "green",
@@ -111,7 +110,6 @@ struct RuntimeDriftDetectorTests {
     @Test("TP-SELP-04b: missing local service reported as missingLocalMirror")
     func testMissingLocalService() async throws {
         let local = makeManifest(env: "local")
-        // Prod has kuma which local doesn't
         var prodManifest = makeManifest(env: "prod")
         var prodServices = prodManifest.services ?? [:]
         prodServices["kuma"] = ServiceEntry(ports: ["http": 3001])
@@ -176,7 +174,7 @@ struct RuntimeDriftDetectorTests {
             slug: "sigma-analytics", operating_agency: "obyw-one",
             type: .agencyClient, phase: .pending
         )
-        let local = makeManifest(env: "local")  // no clients
+        let local = makeManifest(env: "local")
         let prod  = makeManifest(env: "prod", clients: [sigmaClient])
 
         let detector = RuntimeDriftDetector(

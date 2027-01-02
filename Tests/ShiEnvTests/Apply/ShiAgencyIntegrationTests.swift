@@ -13,10 +13,9 @@ import XCTest
 
 final class ShiAgencyIntegrationTests: XCTestCase {
 
-    // Verify EnvApplyCommand delegates to ConvergeOrchestrator (not hand-rolled SSH)
     func test_envApplyCommand_delegatesToOrchestrator() async throws {
         let shikkiRoot = URL(fileURLWithPath: NSTemporaryDirectory())
-            .appendingPathComponent("shienv-agency-\(UUID().uuidString)")
+            .appending(path: "shienv-agency-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: shikkiRoot, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: shikkiRoot) }
 
@@ -33,7 +32,6 @@ final class ShiAgencyIntegrationTests: XCTestCase {
 
         let cmd = EnvApplyCommand(shikkiRoot: shikkiRoot, orchestrator: orchestrator)
 
-        // Provide SSH config so the orchestrator doesn't fail with missingSSHConfig.
         let manifest = EnvironmentManifest(
             addressing: EnvAddressing(workspace: "obyw-one", project: "obyw-one", environment: "prod"),
             provider: ProviderBlock(
@@ -57,12 +55,10 @@ final class ShiAgencyIntegrationTests: XCTestCase {
             outputStream: &output
         )
 
-        // dry-run on minimal manifest (no systemd/dpkg config) should return 0
         XCTAssertEqual(exitCode, 0, "dry-run apply should succeed (exit 0)")
         XCTAssertTrue(output.contains("dry-run"), "output must mention dry-run")
     }
 
-    // Verify shi-agency delegation pattern: apply verb exists and is registered
     func test_applyVerbRegisteredInPlugin() {
         XCTAssertTrue(
             ShiEnvPlugin.subVerbs.contains("apply"),

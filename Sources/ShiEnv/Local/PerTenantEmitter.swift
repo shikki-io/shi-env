@@ -9,7 +9,6 @@ import Foundation
 // BR-SELP-13: generators iterate clients[] — default ON, --no-per-tenant to skip.
 // §3.6: each client gets <slug>.dev hostname + optional /storybook/* handle.
 //
-// Spec: features/shi-env-local-prod-parity-2026-05-31.md §3.6
 
 public struct PerTenantEmitter: Sendable {
 

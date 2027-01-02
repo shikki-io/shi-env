@@ -6,8 +6,6 @@ import XCTest
 final class ApplyOrderTests: XCTestCase {
 
     func test_executeServicePlan_stepsInCanonicalOrder() async throws {
-        // The ConvergePlan step order must be:
-        // injectSecrets → installPackage → systemdUnit → syncCaddyfile → kurmaRegister
         let plan = ConvergePlan(
             serviceName: "pocketbase",
             host: "192.0.2.1",
@@ -29,7 +27,6 @@ final class ApplyOrderTests: XCTestCase {
 
     func test_systemdManager_executeStep_callsEnableThenStart() async throws {
         let executor = MockSSHExecutor()
-        // Probe returns inactive unit
         executor.stub(prefix: "systemctl show pocketbase.service", response: "inactive\ndead\ndisabled")
 
         let mgr = SystemdServiceManager(executor: executor)
@@ -42,7 +39,6 @@ final class ApplyOrderTests: XCTestCase {
 
         XCTAssertEqual(result.status, .done)
 
-        // enable must come before start
         let enableIdx = executor.calls.firstIndex { $0.command.contains("systemctl enable") }
         let startIdx  = executor.calls.firstIndex { $0.command.contains("systemctl start") }
         XCTAssertNotNil(enableIdx, "enable must be called")

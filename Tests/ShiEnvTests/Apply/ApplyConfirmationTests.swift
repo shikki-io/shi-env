@@ -26,17 +26,15 @@ final class ApplyConfirmationTests: XCTestCase {
         )
     }
 
-    // TP-SERA-06: --apply --yes skips confirmation gate
     func test_applyWithYes_doesNotThrowConfirmationError() async throws {
         let shikkiRoot = URL(fileURLWithPath: NSTemporaryDirectory())
-            .appendingPathComponent("shienv-confirm-\(UUID().uuidString)")
+            .appending(path: "shienv-confirm-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: shikkiRoot, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: shikkiRoot) }
 
         let orchestrator = makeOrchestrator(shikkiRoot: shikkiRoot)
         let manifest = makeManifest()
 
-        // Pre-record dry-run so the dryRunRequired gate passes
         let history = ApplyHistory(shikkiRoot: shikkiRoot)
         try await history.recordDryRun(host: "192.0.2.1")
 
@@ -44,11 +42,10 @@ final class ApplyConfirmationTests: XCTestCase {
         let opts = ApplyOptions(
             dryRun: false,
             apply: true,
-            yes: true,      // this is the key flag
+            yes: true,
             targetHost: "192.0.2.1"
         )
 
-        // Should NOT throw applyRequiresConfirmation
         do {
             _ = try await orchestrator.run(
                 manifest: manifest,
@@ -60,16 +57,12 @@ final class ApplyConfirmationTests: XCTestCase {
             if case .applyRequiresConfirmation = err {
                 XCTFail("--yes flag should bypass confirmation requirement")
             }
-            // Other errors (e.g., missingSSHConfig) are acceptable in unit test context
-        } catch {
-            // SSH errors in unit tests are expected (no real host)
-        }
+        } catch {}
     }
 
-    // TP-SERA-06: --apply WITHOUT --yes throws applyRequiresConfirmation
     func test_applyWithoutYes_throwsConfirmationError() async throws {
         let shikkiRoot = URL(fileURLWithPath: NSTemporaryDirectory())
-            .appendingPathComponent("shienv-noyes-\(UUID().uuidString)")
+            .appending(path: "shienv-noyes-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: shikkiRoot, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: shikkiRoot) }
 
@@ -80,7 +73,7 @@ final class ApplyConfirmationTests: XCTestCase {
         let opts = ApplyOptions(
             dryRun: false,
             apply: true,
-            yes: false,     // missing --yes
+            yes: false,
             targetHost: "192.0.2.1"
         )
 
@@ -94,17 +87,15 @@ final class ApplyConfirmationTests: XCTestCase {
             XCTFail("Expected applyRequiresConfirmation error")
         } catch let err as ApplyError {
             if case .applyRequiresConfirmation = err {
-                // Expected
             } else {
                 XCTFail("Wrong error: \(err)")
             }
         }
     }
 
-    // TP-SERA-08: --all without --i-know-what-im-doing is refused
     func test_allFlagWithoutConfirmation_throws() async throws {
         let shikkiRoot = URL(fileURLWithPath: NSTemporaryDirectory())
-            .appendingPathComponent("shienv-all-\(UUID().uuidString)")
+            .appending(path: "shienv-all-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: shikkiRoot, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: shikkiRoot) }
 
@@ -117,7 +108,7 @@ final class ApplyConfirmationTests: XCTestCase {
             apply: false,
             yes: false,
             all: true,
-            iKnowWhatImDoing: false  // missing
+            iKnowWhatImDoing: false
         )
 
         do {
@@ -130,17 +121,15 @@ final class ApplyConfirmationTests: XCTestCase {
             XCTFail("Expected allFlagRequiresConfirmation error")
         } catch let err as ApplyError {
             if case .allFlagRequiresConfirmation = err {
-                // Expected
             } else {
                 XCTFail("Wrong error: \(err)")
             }
         }
     }
 
-    // TP-SERA-08: --all WITH --i-know-what-im-doing passes the gate
     func test_allFlagWithConfirmation_passesGate() async throws {
         let shikkiRoot = URL(fileURLWithPath: NSTemporaryDirectory())
-            .appendingPathComponent("shienv-all-ok-\(UUID().uuidString)")
+            .appending(path: "shienv-all-ok-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: shikkiRoot, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: shikkiRoot) }
 
@@ -152,10 +141,9 @@ final class ApplyConfirmationTests: XCTestCase {
             dryRun: true,
             apply: false,
             all: true,
-            iKnowWhatImDoing: true  // provided
+            iKnowWhatImDoing: true
         )
 
-        // Should NOT throw allFlagRequiresConfirmation
         do {
             _ = try await orchestrator.run(
                 manifest: manifest,
@@ -167,9 +155,6 @@ final class ApplyConfirmationTests: XCTestCase {
             if case .allFlagRequiresConfirmation = err {
                 XCTFail("--i-know-what-im-doing should clear the --all gate")
             }
-            // Other errors acceptable
-        } catch {
-            // SSH / other errors in unit tests are fine
-        }
+        } catch {}
     }
 }

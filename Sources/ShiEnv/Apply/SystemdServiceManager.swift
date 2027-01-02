@@ -6,7 +6,6 @@ import Foundation
 // Operations: start / stop / status / enable / reload.
 //
 // BR-SERA-03: all SSH via TimedSSHExecutor (never bare Process()).
-// Spec: features/shi-env-remote-apply-2026-05-31.md §3.1
 
 /// Result of a systemd probe.
 public struct SystemdUnitState: Sendable, Equatable {

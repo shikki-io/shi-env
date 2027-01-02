@@ -47,7 +47,6 @@ final class RemoteManagedServiceImplTests: XCTestCase {
 
         let state = try await impl.probeRemote()
 
-        // systemd probe should not be called
         XCTAssertFalse(executor.calls.contains { $0.command.contains("systemctl") })
         XCTAssertNil(state["systemd_state"])
     }

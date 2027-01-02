@@ -6,7 +6,6 @@ import ShellKit
 // lsof-based wrapper to query which local ports are currently listening.
 // Used by `shi bridge status` to surface active tunnels.
 //
-// Spec: features/shi-bridge-unification-2026-05-31.md §3.2 + BR-SBU-04
 // BR-SBU-04: shi bridge status uses lsof -nP -iTCP:<port> (read-only)
 
 /// Information about a single listening port as reported by lsof.
@@ -73,14 +72,15 @@ public struct BridgeStatus: Sendable {
     private func parseLsofOutput(_ output: String) -> [ListeningPortInfo] {
         var results: [ListeningPortInfo] = []
         let lines = output.split(separator: "\n", omittingEmptySubsequences: true)
-        for line in lines.dropFirst() { // skip header
+        for line in lines.dropFirst() {
             let fields = line.split(separator: " ", omittingEmptySubsequences: true).map(String.init)
             guard fields.count >= 9 else { continue }
             let command = fields[0]
             guard let pid = pid_t(fields[1]) else { continue }
-            let name = fields[8] // e.g. "127.0.0.1:9091" or "*:9091"
+            let name = fields[8]
             guard let portStr = name.split(separator: ":").last,
-                  let port = Int(portStr) else { continue }
+                  let port = Int(portStr)
+            else { continue }
             results.append(ListeningPortInfo(port: port, pid: pid, command: command))
         }
         return results

@@ -1,5 +1,5 @@
-import Testing
 import Foundation
+import Testing
 @testable import ShiEnv
 
 // MARK: - TP-SELP-01: local.yml inherits prod.yml; merged manifest correct
@@ -15,8 +15,8 @@ struct LocalInheritanceTests {
             inherits_from: "prod",
             provider: ProviderBlock(kind: .local, host: "127.0.0.1"),
             services: [
-                "pocketbase": ServiceEntry(bridges: [:]),   // override: no bridges locally
-                "caddy": ServiceEntry(ports: ["http": 8080, "https": 8443])
+                "pocketbase": ServiceEntry(bridges: [:]),
+                "caddy": ServiceEntry(ports: ["http": 8080, "https": 8443]),
             ]
         )
 
@@ -34,30 +34,26 @@ struct LocalInheritanceTests {
                     ports: ["http": 8091],
                     bridges: [
                         "admin": BridgeEntry(local_port: 9091, remote_port: 8091, auth: "ssh-key",
-                                             open_path: "/_/")
+                                             open_path: "/_/"),
                     ]
                 ),
-                "caddy": ServiceEntry(ports: ["http": 80, "https": 443])
+                "caddy": ServiceEntry(ports: ["http": 80, "https": 443]),
             ]
         )
 
         let resolver = InheritanceResolver(catalogue: ["local": local, "prod": prod])
         let merged = try resolver.resolve(name: "local")
 
-        // Provider should be local (child wins)
         #expect(merged.provider.kind == .local)
         #expect(merged.provider.host == "127.0.0.1")
 
-        // pocketbase: bridges should be empty (child explicit override wins)
         let pb = merged.services?["pocketbase"]
         #expect(pb != nil)
         #expect(pb?.bridges?.isEmpty == true)
 
-        // pocketbase: image + port inherited from prod
         #expect(pb?.image == "pocketbase@v0.22")
         #expect(pb?.ports?["http"] == 8091)
 
-        // caddy: local ports override prod
         let caddy = merged.services?["caddy"]
         #expect(caddy?.ports?["http"] == 8080)
         #expect(caddy?.ports?["https"] == 8443)
@@ -97,7 +93,7 @@ struct LocalInheritanceTests {
             clients: [
                 ClientEntry(slug: "sigma-analytics", operating_agency: "obyw-one",
                             type: .agencyClient, phase: .pending,
-                            scopes: ["storybook", "api"])
+                            scopes: ["storybook", "api"]),
             ]
         )
 

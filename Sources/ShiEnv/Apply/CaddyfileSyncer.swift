@@ -1,5 +1,5 @@
-import Foundation
 import CryptoKit
+import Foundation
 
 // MARK: - CaddyfileSyncer
 //
@@ -11,7 +11,6 @@ import CryptoKit
 //
 // BR-SERA-03: all remote commands via TimedSSHExecutor.
 // BR-SERA-05: rsync + atomic caddy reload; failure leaves prior file.
-// Spec: features/shi-env-remote-apply-2026-05-31.md §3.1
 
 /// State of the Caddyfile on the remote host.
 public struct CaddyfileState: Sendable, Equatable {
@@ -117,10 +116,8 @@ public actor CaddyfileSyncer {
             )
         }
 
-        // Write to a tmp location first (atomic)
         let tmpPath = "\(remotePath).tmp.\(UUID().uuidString.prefix(8))"
 
-        // Escape content for shell heredoc injection
         let b64Content = Data(desiredContent.utf8).base64EncodedString()
 
         _ = try await executor.run(
@@ -129,7 +126,6 @@ public actor CaddyfileSyncer {
             command: "echo '\(b64Content)' | base64 -d > \(tmpPath) && mv -f \(tmpPath) \(remotePath)"
         )
 
-        // Atomic reload: caddy validates config before swapping
         _ = try await executor.run(
             host: host,
             user: user,

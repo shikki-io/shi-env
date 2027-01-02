@@ -7,7 +7,7 @@ final class DryRunGateTests: XCTestCase {
 
     func test_applyWithoutPriorDryRun_throws() async throws {
         let shikkiRoot = URL(fileURLWithPath: NSTemporaryDirectory())
-            .appendingPathComponent("shienv-gate-\(UUID().uuidString)")
+            .appending(path: "shienv-gate-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: shikkiRoot, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: shikkiRoot) }
 
@@ -34,7 +34,7 @@ final class DryRunGateTests: XCTestCase {
         let opts = ApplyOptions(
             dryRun: false,
             apply: true,
-            yes: true,      // confirm provided
+            yes: true,
             targetHost: "192.0.2.1"
         )
 
@@ -57,17 +57,15 @@ final class DryRunGateTests: XCTestCase {
 
     func test_applyHistory_recordsAndChecks() async throws {
         let shikkiRoot = URL(fileURLWithPath: NSTemporaryDirectory())
-            .appendingPathComponent("shienv-hist-\(UUID().uuidString)")
+            .appending(path: "shienv-hist-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: shikkiRoot, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: shikkiRoot) }
 
         let history = ApplyHistory(shikkiRoot: shikkiRoot)
 
-        // No prior dry-run
         let noPrior = await history.hasPriorDryRun(host: "192.0.2.1")
         XCTAssertFalse(noPrior)
 
-        // Record a dry-run
         try await history.recordDryRun(host: "192.0.2.1")
 
         let hasPrior = await history.hasPriorDryRun(host: "192.0.2.1")

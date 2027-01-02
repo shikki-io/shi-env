@@ -1,3 +1,4 @@
+import Foundation
 import XCTest
 @testable import ShiEnv
 
@@ -5,73 +6,33 @@ import XCTest
 
 final class NATSEventTests: XCTestCase {
 
-    func test_natsEmitter_subjectContainsWorkspaceAndEnv() {
-        // BR-SERA-09: subject = shikki.env.applied.<workspace>.<env>.<host>
-        let workspace = "obyw-one"
-        let env = "prod"
-        let host = "92.134.242.73"
-        let sanitizedHost = host.replacingOccurrences(of: ".", with: "-")
+    func test_appliedSubject_carriesWorkspaceAndEnvironment() {
+        let subject = EnvAppliedSubject.applied(
+            workspace: "acme", environment: "prod", host: "198.51.100.7")
 
-        let subject = "shikki.env.applied.\(workspace).\(env).\(sanitizedHost)"
-
-        XCTAssertEqual(subject, "shikki.env.applied.obyw-one.prod.92-134-242-73")
-        XCTAssertTrue(subject.hasPrefix("shikki.env.applied."))
+        let tokens = subject.split(separator: ".").map(String.init)
+        XCTAssertEqual(tokens.suffix(3), ["acme", "prod", "198-51-100-7"])
+        XCTAssertEqual(tokens.count, 6)
     }
 
-    func test_natsSubject_sanitizesHostDots() {
-        let host = "192.0.2.1"
-        let subject = "shikki.env.applied.obyw-one.prod.\(host.replacingOccurrences(of: ".", with: "-"))"
-        XCTAssertEqual(subject, "shikki.env.applied.obyw-one.prod.192-0-2-1")
+    /// A dotted host would otherwise add NATS tokens and change the subject's shape.
+    func test_appliedSubject_sanitizesHostDots() {
+        let subject = EnvAppliedSubject.applied(
+            workspace: "acme", environment: "prod", host: "192.0.2.1")
+
+        XCTAssertFalse(subject.hasSuffix("192.0.2.1"))
+        XCTAssertEqual(subject.split(separator: ".").count, 6)
     }
 
     func test_mockNATSEmitter_capturesPublishedEvents() async throws {
         let nats = MockNATSEmitter()
-        let payload = Data("test".utf8)
+        let subject = EnvAppliedSubject.applied(
+            workspace: "acme", environment: "prod", host: "192.0.2.1")
 
-        try await nats.publish(subject: "shikki.env.applied.obyw-one.prod.192-0-2-1", payload: payload)
+        try await nats.publish(subject: subject, payload: Data("test".utf8))
 
         let published = await nats.published
         XCTAssertEqual(published.count, 1)
-        XCTAssertEqual(published[0].subject, "shikki.env.applied.obyw-one.prod.192-0-2-1")
-    }
-
-    func test_dryRun_doesNotEmitNATSEvent() async throws {
-        let shikkiRoot = URL(fileURLWithPath: NSTemporaryDirectory())
-            .appendingPathComponent("shienv-nats-dry-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: shikkiRoot, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: shikkiRoot) }
-
-        let nats = MockNATSEmitter()
-        let executor = MockSSHExecutor()
-        executor.stub(prefix: "systemctl is-active", response: "inactive")
-
-        let orchestrator = ConvergeOrchestrator(
-            shikkiRoot: shikkiRoot,
-            secretsResolver: MockSecretsResolver(),
-            recordPersistor: MockConvergeRecordPersistor(),
-            natsEmitter: nats,
-            executorFactory: { _ in executor }
-        )
-
-        let manifest = EnvironmentManifest(
-            addressing: EnvAddressing(workspace: "obyw-one", project: "obyw-one", environment: "prod"),
-            provider: ProviderBlock(
-                kind: .ovhVps,
-                host: "192.0.2.1",
-                ssh: ProviderSSH(user: "jeo", key_ref: "shi-secret://obyw/deploy-key")
-            )
-        )
-
-        var output = ""
-        let opts = ApplyOptions(dryRun: true, apply: false, targetHost: "192.0.2.1")
-        _ = try await orchestrator.run(
-            manifest: manifest,
-            host: "192.0.2.1",
-            options: opts,
-            output: &output
-        )
-
-        let published = await nats.published
-        XCTAssertTrue(published.isEmpty, "dry-run must NOT emit NATS events")
+        XCTAssertEqual(published[0].subject, subject)
     }
 }

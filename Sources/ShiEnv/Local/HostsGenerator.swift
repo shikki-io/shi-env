@@ -6,7 +6,6 @@ import Foundation
 // `--apply` requires explicit flag + sudo confirmation (BR-SELP-06).
 // Iterates `manifest.clients[]` to derive <slug>.dev entries from prod hosts.
 //
-// Spec: features/shi-env-local-prod-parity-2026-05-31.md §3.5 + §3.6
 
 public struct HostsGenerator: Sendable {
 
@@ -56,7 +55,6 @@ public struct HostsGenerator: Sendable {
         }
     }
 
-    // Marker comments bounding the managed block in /etc/hosts.
     static let beginMarker = "# BEGIN shi-env managed"
     static let endMarker   = "# END shi-env managed"
 
@@ -82,26 +80,18 @@ public struct HostsGenerator: Sendable {
             ? "127.0.0.1"
             : manifest.provider.host
 
-        // 1. Emit from explicit host_mappings in the manifest (extended field — stored as provider host alias)
-        //    For now we derive from the manifest's environment name conventions.
-        //    When host_mappings is added to EnvironmentManifest, iterate it here.
-
-        // 2. Derive per-service .dev hostnames
         for (svcName, _) in (manifest.services ?? [:]).sorted(by: { $0.key < $1.key }) {
             let hostname = "\(svcName).dev"
             entries.append(GeneratedEntry(ip: "127.0.0.1", hostname: hostname,
                                          comment: "shi-env: \(svcName) local"))
         }
 
-        // Standard home.dev entry
         entries.insert(GeneratedEntry(ip: "127.0.0.1", hostname: "home.dev",
                                      comment: "shi-env: local hub"), at: 0)
 
-        // 3. Per-tenant entries from clients[] (BR-SELP-13)
         if !options.skipPerTenant {
-            for client in (manifest.clients ?? []) {
+            for client in manifest.clients ?? [] {
                 let hostname = "\(client.slug).dev"
-                // Avoid duplicate
                 if !entries.contains(where: { $0.hostname == hostname }) {
                     entries.append(GeneratedEntry(
                         ip: "127.0.0.1",
@@ -132,11 +122,16 @@ public struct HostsGenerator: Sendable {
     // MARK: Private
 
     private func writeBlock(_ block: String) throws {
-        let existing = (try? String(contentsOfFile: hostsPath, encoding: .utf8)) ?? ""
+        // WHY: only "the file is not there yet" means empty; any other read error must surface.
+        let existing: String
+        do {
+            existing = try String(contentsOfFile: hostsPath, encoding: .utf8)
+        } catch let error as CocoaError where error.code == .fileNoSuchFile {
+            existing = ""
+        }
         let updated = replaceOrAppendBlock(in: existing, with: block)
         let tmpPath = hostsPath + ".shi-env.tmp"
         try updated.write(toFile: tmpPath, atomically: true, encoding: .utf8)
-        // Atomic replace — caller responsible for sudo elevation
         try FileManager.default.moveItem(atPath: tmpPath, toPath: hostsPath)
     }
 
@@ -148,7 +143,6 @@ public struct HostsGenerator: Sendable {
             lines.replaceSubrange(beginIdx...endIdx, with: block.components(separatedBy: "\n"))
             return lines.joined(separator: "\n")
         }
-        // Append
         return content + "\n" + block + "\n"
     }
 }

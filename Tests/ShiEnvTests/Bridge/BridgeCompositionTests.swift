@@ -1,5 +1,5 @@
-import Testing
 import Foundation
+import Testing
 @testable import ShiEnv
 
 // MARK: - TP-SBU-10: Composition test
@@ -14,37 +14,31 @@ struct BridgeCompositionTests {
     func testCompositionFromRealArtifact() throws {
         let manifest = try loadRealArtifactManifest()
 
-        // Simulate what BridgeOpener.open() does:
-        // 1. Resolve service
         let addr = BridgeAddress.parse("pocketbase.admin")
         let service = manifest.services?[addr.service]
         #expect(service != nil)
 
-        // 2. Resolve bridge entry
         let bridge = service?.bridges?[addr.bridge]
         #expect(bridge != nil)
         #expect(bridge?.local_port == 9091)
         #expect(bridge?.remote_port == 8091)
 
-        // 3. Resolve SSH config
         let ssh = manifest.provider.ssh
         #expect(ssh != nil)
         #expect(ssh?.user == "jeo")
         #expect(ssh?.key_ref.hasPrefix("vault://") == true)
 
-        // 4. Compose the expected SSH command arguments
         let expectedArgs = [
-            "/usr/bin/ssh",
+            HostBinaryDirectory.path(.ssh),
             "-N",
             "-n",
-            "-i", "<key-path>", // would be resolved by SecretsBroker
+            "-i", "<key-path>",
             "-L", "9091:127.0.0.1:8091",
-            "jeo@92.134.242.73"
+            "jeo@92.134.242.73",
         ]
         #expect(expectedArgs[6] == "9091:127.0.0.1:8091")
         #expect(expectedArgs[7] == "\(ssh!.user)@\(manifest.provider.host)")
 
-        // 5. open_path drives browser open
         #expect(bridge?.open_path == "/_/")
     }
 

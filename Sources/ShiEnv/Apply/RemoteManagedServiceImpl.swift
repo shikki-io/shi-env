@@ -11,7 +11,6 @@ import ShikkiPluginAPI
 // remote host. ShikkiKernel discovers conformers via the plugin registry and
 // drives them through the `shi env apply` pipeline.
 //
-// Spec: features/shi-env-remote-apply-2026-05-31.md §3.1
 // BR-SERA-02: extends ShikkiKernel ManagedService pattern
 // BR-SERA-03: all SSH via ShellKit TimedShellExecutor (never bare Process())
 // BR-SERA-14: protocol lives in shikki-plugin-api; impl here
@@ -64,7 +63,7 @@ public struct ServiceManifest: Sendable, Equatable {
         ServiceManifest(
             name: name,
             systemdUnit: entry.systemd?.unit,
-            dpkgPackage: nil,      // dpkg config is NOT yet in EnvironmentManifest schema — W2 spec addition
+            dpkgPackage: nil,
             dpkgVersion: nil,
             manageCaddyfile: entry.config_generator != nil,
             kurmaSlug: entry.observability?.kurma_slug,
@@ -144,7 +143,6 @@ public actor RemoteManagedServiceImpl: RemoteManagedService {
     ) async throws -> ConvergePlan {
         var steps: [ConvergeStep] = []
 
-        // secrets — only plan a step if there are secrets refs to manage
         if !desired.secretsRefs.isEmpty {
             let secretsStatus: ConvergeStepStatus = current.secretsInjected ? .match : .new
             steps.append(ConvergeStep(
@@ -155,7 +153,6 @@ public actor RemoteManagedServiceImpl: RemoteManagedService {
             ))
         }
 
-        // dpkg
         if let desiredVer = desired.dpkgVersion {
             let currentVer = current.dpkgVersion ?? "not-installed"
             let dpkgStatus: ConvergeStepStatus = currentVer == desiredVer ? .match : (current.dpkgVersion == nil ? .new : .drift)
@@ -167,7 +164,6 @@ public actor RemoteManagedServiceImpl: RemoteManagedService {
             ))
         }
 
-        // systemd
         if let unit = desired.systemdUnit {
             let isActive = current.systemdState == "active"
             steps.append(ConvergeStep(
@@ -178,7 +174,6 @@ public actor RemoteManagedServiceImpl: RemoteManagedService {
             ))
         }
 
-        // Caddyfile
         if desired.manageCaddyfile {
             steps.append(ConvergeStep(
                 kind: .syncCaddyfile,
@@ -188,7 +183,6 @@ public actor RemoteManagedServiceImpl: RemoteManagedService {
             ))
         }
 
-        // kurma
         if let slug = desired.kurmaSlug {
             steps.append(ConvergeStep(
                 kind: .kurmaRegister,
@@ -258,7 +252,7 @@ public actor TimedSSHExecutor: SSHExecutorProtocol {
         timeout: TimeInterval
     ) async throws -> String {
         let args: [String] = [
-            "/usr/bin/ssh",
+            HostBinaryDirectory.path(.ssh),
             "-n",
             "-i", sshKeyPath,
             "-o", "StrictHostKeyChecking=yes",
@@ -266,7 +260,7 @@ public actor TimedSSHExecutor: SSHExecutorProtocol {
             "-o", "ConnectTimeout=15",
             "-o", "BatchMode=yes",
             "\(user)@\(host)",
-            command
+            command,
         ]
 
         let result: ShellCommandResult

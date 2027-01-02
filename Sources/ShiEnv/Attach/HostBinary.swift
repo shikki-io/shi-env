@@ -5,6 +5,15 @@ import Foundation
 enum HostBinary: String, Sendable, CaseIterable {
     case kotoba
     case which
+    case ssh
+    case lsof
+    case open
+    case tailscale
+    case security
+    case caddy
+    case shi
+    /// `true(1)`. Spelled out because `true` is a keyword.
+    case alwaysTrue = "true"
 }
 
 /// A directory a host binary may be installed in.
@@ -16,6 +25,7 @@ enum HostBinaryDirectory: Sendable, CaseIterable {
     case usrLocalBin
     case homebrewBin
     case usrBin
+    case usrSbin
 
     /// The first directory in declaration order holding `binary` as an
     /// executable file, or nil when no case does.
@@ -27,6 +37,15 @@ enum HostBinaryDirectory: Sendable, CaseIterable {
             .lazy
             .map { $0.url.appending(path: binary.rawValue, directoryHint: .notDirectory) }
             .first { FileManager.default.isExecutableFile(atPath: $0.path) }
+    }
+
+    /// The absolute path when the binary is found, else its bare name.
+    ///
+    /// A bare name is not a fallback to nothing: ShellKit routes a non-absolute
+    /// `args[0]` through PATH, so an install this table does not enumerate still
+    /// works. What it removes is the spelled `/usr/bin/...` at the call site.
+    static func path(_ binary: HostBinary) -> String {
+        locate(binary)?.path ?? binary.rawValue
     }
 
     var url: URL {
@@ -49,6 +68,10 @@ enum HostBinaryDirectory: Sendable, CaseIterable {
             Self.filesystemRoot
                 .appending(path: Self.usr, directoryHint: .isDirectory)
                 .appending(path: Self.bin, directoryHint: .isDirectory)
+        case .usrSbin:
+            Self.filesystemRoot
+                .appending(path: Self.usr, directoryHint: .isDirectory)
+                .appending(path: Self.sbin, directoryHint: .isDirectory)
         }
     }
 
@@ -56,6 +79,7 @@ enum HostBinaryDirectory: Sendable, CaseIterable {
 
     private static let dotLocal = ".local"
     private static let bin = "bin"
+    private static let sbin = "sbin"
     private static let usr = "usr"
     private static let local = "local"
     private static let opt = "opt"

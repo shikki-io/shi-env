@@ -1,5 +1,7 @@
+import CoreKit
 import Foundation
 import ShellKit
+import ShikkiPluginAPI
 
 // MARK: - BackendAdapter
 //
@@ -10,7 +12,6 @@ import ShellKit
 // BR-SEV-03: mandatory --dry-run first invocation per target; state persisted
 //             in ~/.shikki/run/env-apply-history/<host>.json.
 //
-// Spec: features/shi-env-verbs-2026-05-31.md §3.3
 
 // MARK: - Types
 
@@ -59,7 +60,7 @@ public struct PlannedAction: Sendable {
 /// Per-service status.
 public struct ServiceStatus: Sendable, Codable {
     public let name: String
-    public let status: String     // "green" | "red" | "unknown"
+    public let status: String
     public let probePath: String?
     public let probeLatencyMs: Double?
     public let detail: String?
@@ -81,13 +82,15 @@ public struct DryRunHistory: Sendable {
 
     private let runDir: URL
 
-    public init(shikkiRoot: URL = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent(".shikki")) {
-        self.runDir = shikkiRoot.appendingPathComponent("run/env-apply-history")
+    public init(shikkiRoot: URL = ShikkiPathLayer.defaultRoot(userHome: URL(filePath: NSHomeDirectory()))) {
+        self.runDir = shikkiRoot.appending(path: "run")
+            .appending(path: "env-apply-history")
     }
 
     private func historyURL(host: String) -> URL {
-        let safeHost = host.replacingOccurrences(of: "/", with: "_")
-        return runDir.appendingPathComponent("\(safeHost).json")
+        let safeHost = host.replacingOccurrences(
+            of: PathVocabulary.wireSeparator, with: "_")
+        return runDir.appending(path: "\(safeHost).json")
     }
 
     /// Returns true if a dry-run has been recorded for `host`.
@@ -98,8 +101,9 @@ public struct DryRunHistory: Sendable {
     /// Record that a dry-run was performed for `host`.
     public func recordDryRun(host: String) throws {
         try FileManager.default.createDirectory(at: runDir, withIntermediateDirectories: true)
-        let record = ["host": host, "dry_run_at": ISO8601DateFormatter().string(from: Date())]
-        let data = try JSONSerialization.data(withJSONObject: record, options: [.prettyPrinted])
+        let record = DryRunRecord(
+            host: host, dryRunAt: ISO8601DateFormatter().string(from: Date()))
+        let data = try JSONCodec(flavour: .pretty).encode(record)
         try data.write(to: historyURL(host: host), options: .atomic)
     }
 }
@@ -187,7 +191,6 @@ public struct LocalBackend: BackendAdapter {
     }
 
     public func status(service: String, serviceEntry: ServiceEntry) async throws -> ServiceStatus {
-        // Try HTTP probe first
         if let probes = serviceEntry.observability?.probes, let firstProbe = probes.first {
             let port = serviceEntry.ports?.values.first
             let baseURL = port.map { "http://127.0.0.1:\($0)" } ?? "http://127.0.0.1"
@@ -241,7 +244,6 @@ public struct LocalBackend: BackendAdapter {
         #if os(Linux)
         return try await shell(["systemctl", verb, unit])
         #else
-        // macOS — try launchctl bootstrap/bootout for user agents, or just report not supported
         return ShellResult(exitCode: 1, output: "",
                            error: "systemctl not available on macOS. Use launchctl for \(unit).")
         #endif
@@ -321,7 +323,6 @@ public struct RemoteSshBackend: BackendAdapter {
     }
 
     public func status(service: String, serviceEntry: ServiceEntry) async throws -> ServiceStatus {
-        // Probe via SSH curl to loopback on the remote host
         if let probes = serviceEntry.observability?.probes, let firstProbe = probes.first {
             let port = serviceEntry.ports?.values.first ?? 80
             let curlCmd = "curl -s -o /dev/null -w '%{http_code}' --max-time 5 http://127.0.0.1:\(port)\(firstProbe)"
@@ -333,7 +334,6 @@ public struct RemoteSshBackend: BackendAdapter {
             return ServiceStatus(name: service, status: isGreen ? "green" : "red",
                                  probePath: firstProbe, probeLatencyMs: latency, detail: "HTTP \(code)")
         }
-        // Fallback: systemctl is-active
         let unit = serviceEntry.systemd?.unit ?? "\(service).service"
         let result = try await sshRun("systemctl is-active \(unit)")
         let active = result.output.trimmingCharacters(in: .whitespacesAndNewlines) == "active"
@@ -365,10 +365,10 @@ public struct RemoteSshBackend: BackendAdapter {
     }
 
     private func sshRun(_ command: String) async throws -> SshResult {
-        var args = ["/usr/bin/ssh", "-n"]
+        var args = [HostBinaryDirectory.path(.ssh), "-n"]
         if let keyPath = sshKeyPath { args += ["-i", keyPath] }
         args += ["-o", "BatchMode=yes", "-o", "ConnectTimeout=10",
-                 "\(sshUser)@\(host)", command]
+                 "\(sshUser)@\(host)", command,]
 
         let result = try await shell.run(
             args, cwd: nil, env: nil, timeout: Self.commandTimeout, stdin: nil
@@ -395,8 +395,19 @@ public enum BackendFactory {
             return RemoteSshBackend(
                 host: manifest.provider.host,
                 sshUser: ssh?.user ?? "root",
-                sshKeyPath: nil   // key loaded from vault at runtime; nil = ssh-agent
+                sshKeyPath: nil
             )
         }
+    }
+}
+
+/// The dry-run marker written per host.
+struct DryRunRecord: Encodable {
+    let host: String
+    let dryRunAt: String
+
+    enum CodingKeys: String, CodingKey {
+        case host
+        case dryRunAt = "dry_run_at"
     }
 }

@@ -1,5 +1,7 @@
+import CoreKit
 import Foundation
 import ShellKit
+import ShikkiPluginAPI
 
 // MARK: - EnvOpenCommand
 //
@@ -12,7 +14,6 @@ import ShellKit
 //            sub-spec #3 has merged). Test for bridge composition is disabled
 //            until sub-spec #3 lands; see EnvOpenCommandTests.
 //
-// Spec: features/shi-env-verbs-2026-05-31.md §3.1
 
 public struct EnvOpenCommand: Sendable {
 
@@ -30,7 +31,7 @@ public struct EnvOpenCommand: Sendable {
     /// - Parameter shell: the subprocess seam. Defaults to
     ///   ``ShellKit/TimedShellExecutor``; inject a double in tests.
     public init(
-        shikkiRoot: URL = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent(".shikki"),
+        shikkiRoot: URL = ShikkiPathLayer.defaultRoot(userHome: URL(filePath: NSHomeDirectory())),
         shell: any ShellExecutorProtocol = TimedShellExecutor()
     ) {
         self.shikkiRoot = shikkiRoot
@@ -57,16 +58,19 @@ public struct EnvOpenCommand: Sendable {
         }
 
         let manifestURL = shikkiRoot
-            .appendingPathComponent("workspaces/\(entry.workspace)/projects/\(entry.project)")
-            .appendingPathComponent(entry.manifestPath.replacingOccurrences(of: ".yml", with: ".json"))
+            .appending(path: ShikkiTree.workspaces.rawValue)
+            .appending(path: entry.workspace)
+            .appending(path: ShikkiTree.projects.rawValue)
+            .appending(path: entry.project)
+            .appending(path: entry.manifestPath.replacingOccurrences(of: ".yml", with: ".json"))
 
         guard let data = try? Data(contentsOf: manifestURL),
-              let manifest = try? EnvironmentManifest.decode(fromJSON: data) else {
+              let manifest = try? EnvironmentManifest.decode(fromJSON: data)
+        else {
             fputs("Could not load manifest for \(entry.dotAddress)\n", stderr)
             return 1
         }
 
-        // Extract service name from the 4th component of address
         let addrParts = address.split(separator: ".").map(String.init)
         let serviceName = addrParts.count >= 4 ? addrParts[3] : nil
 
@@ -76,7 +80,6 @@ public struct EnvOpenCommand: Sendable {
                                          outputStream: &outputStream)
         }
 
-        // Open env-level URL (first public port of first service)
         if let firstService = manifest.services?.first {
             return try await openService(firstService.key, entry: firstService.value,
                                           manifest: manifest, outputStream: &outputStream)
@@ -95,7 +98,6 @@ public struct EnvOpenCommand: Sendable {
         outputStream: inout some TextOutputStream
     ) async throws -> Int32 {
 
-        // PB admin bridge: if service has bridges.admin → delegate to shi bridge open
         if let adminBridge = serviceEntry.bridges?["admin"] {
             return try await delegateToBridgeOpen(
                 serviceName: serviceName,
@@ -105,10 +107,9 @@ public struct EnvOpenCommand: Sendable {
             )
         }
 
-        // Regular URL: open first public path on first port
         if let port = serviceEntry.ports?.values.first {
             let host = manifest.provider.kind == .local ? "127.0.0.1" : manifest.provider.host
-            let path = serviceEntry.public_paths?.first ?? "/"
+            let path = serviceEntry.public_paths?.first ?? PathVocabulary.filesystemRoot
             let url = "http://\(host):\(port)\(path)"
             return try await openURL(url, outputStream: &outputStream)
         }
@@ -130,14 +131,13 @@ public struct EnvOpenCommand: Sendable {
     ) async throws -> Int32 {
         outputStream.write("Opening \(serviceName) admin via shi bridge open...\n")
 
-        // Check if shi CLI is available
         let shiPath = findShiCLI()
         if let shiPath = shiPath {
             return try await shellRun([shiPath, "bridge", "open",
-                                       "\(manifest.addressing.dotAddress).\(serviceName)"])
+                                       "\(manifest.addressing.dotAddress).\(serviceName)",])
         }
 
-        // Fallback: open local port directly
+        // swiftlint:disable:next hardcoded_path_construction - an HTTP URL, not a filesystem path
         let localURL = "http://127.0.0.1:\(bridge.local_port)\(bridge.open_path ?? "/")"
         outputStream.write("(shi CLI not found — opening local port directly: \(localURL))\n")
         return try await openURL(localURL, outputStream: &outputStream)
@@ -146,7 +146,7 @@ public struct EnvOpenCommand: Sendable {
     private func openURL(_ url: String, outputStream: inout some TextOutputStream) async throws -> Int32 {
         outputStream.write("Opening: \(url)\n")
         #if os(macOS)
-        return try await shellRun(["/usr/bin/open", url])
+        return try await shellRun([HostBinaryDirectory.path(.open), url])
         #else
         return try await shellRun(["xdg-open", url])
         #endif
@@ -159,11 +159,6 @@ public struct EnvOpenCommand: Sendable {
     }
 
     private func findShiCLI() -> String? {
-        let candidates = [
-            "\(NSHomeDirectory())/.local/bin/shi",
-            "/usr/local/bin/shi",
-            "/opt/homebrew/bin/shi",
-        ]
-        return candidates.first { FileManager.default.isExecutableFile(atPath: $0) }
+        HostBinaryDirectory.locate(.shi)?.path
     }
 }

@@ -1,14 +1,13 @@
 import Foundation
 import ShellKit
-import ShiSecretsKit
 import ShiSecretsClient
+import ShiSecretsKit
 
 // MARK: - BridgeOpener
 //
 // Actor responsible for opening an SSH port-forward tunnel described by an
 // inventory BridgeEntry.
 //
-// Spec: features/shi-bridge-unification-2026-05-31.md §3.3
 // BR-SBU-01: config from inventory bridges block — NO hardcoded port table
 // BR-SBU-02: SSH key via shi-secret:// ref via shi-secrets broker (BR-SSEC-11)
 // BR-SBU-03: ShellKit DetachedProcess for spawn (never bare Process())
@@ -103,8 +102,6 @@ public protocol SecretsBrokerProtocol: Sendable {
 }
 
 // MARK: - ProductionBridgeSecretsBroker
-// Adapts SecretsResolverProtocol (from ShiSecretsInjector) to SecretsBrokerProtocol.
-// BridgeOpener defaults to this in production.
 struct ProductionBridgeSecretsBroker: SecretsBrokerProtocol, Sendable {
     private let resolver: ProductionSecretsResolver
 
@@ -132,8 +129,6 @@ public actor BridgeOpener {
         urlOpener: URLOpenerProtocol = SystemURLOpener(),
         registry: BridgeRegistry = BridgeRegistry()
     ) {
-        // BR-SSEC-11: default to ProductionBridgeSecretsBroker (shi-secrets broker),
-        // NOT the retired PassthroughSecretsBroker stub.
         self.secretsBroker = secretsBroker ?? ProductionBridgeSecretsBroker()
         self.portChecker = portChecker
         self.urlOpener = urlOpener
@@ -146,7 +141,6 @@ public actor BridgeOpener {
     /// - Parameter manifest: The resolved EnvironmentManifest.
     /// - Returns: A BridgeHandle for the live tunnel.
     public func open(addr: BridgeAddress, manifest: EnvironmentManifest) async throws -> BridgeHandle {
-        // BR-SBU-01: resolve from inventory
         guard let service = manifest.services?[addr.service] else {
             throw BridgeError.missingBridgesBlock(service: addr.service)
         }
@@ -160,22 +154,19 @@ public actor BridgeOpener {
             throw BridgeError.missingSSHConfig
         }
 
-        // Check port not already in use
         if await portChecker.isListening(port: bridgeEntry.local_port) {
             throw BridgeError.portAlreadyInUse(port: bridgeEntry.local_port)
         }
 
-        // BR-SBU-02: resolve SSH key via vault:// ref
         let sshKeyPath = try await secretsBroker.resolveSSHKeyPath(ssh.key_ref)
 
-        // BR-SBU-03: compose + spawn via ShellKit DetachedProcess
         let cmd: [String] = [
-            "/usr/bin/ssh",
+            HostBinaryDirectory.path(.ssh),
             "-N",
             "-n",
             "-i", sshKeyPath,
             "-L", "\(bridgeEntry.local_port):127.0.0.1:\(bridgeEntry.remote_port)",
-            "\(ssh.user)@\(manifest.provider.host)"
+            "\(ssh.user)@\(manifest.provider.host)",
         ]
 
         let tunnel: DetachedProcess
@@ -185,14 +176,12 @@ public actor BridgeOpener {
             throw BridgeError.processSpawnFailed(underlying: error)
         }
 
-        // BR-SBU-10: SIGTERM trap registered — terminate() does SIGTERM+SIGKILL
         atexit_b {
             if tunnel.isRunning {
                 tunnel.terminate()
             }
         }
 
-        // Wait up to 5s for port to be listening
         let portReady = await waitForPort(bridgeEntry.local_port, timeout: 5.0)
         if !portReady {
             tunnel.terminate()
@@ -205,10 +194,8 @@ public actor BridgeOpener {
             addr: addr
         )
 
-        // Record in registry
         await registry.register(handle)
 
-        // Open browser if open_path set
         if let path = bridgeEntry.open_path {
             let urlString = "http://localhost:\(bridgeEntry.local_port)\(path)"
             await urlOpener.open(urlString)
@@ -223,7 +210,7 @@ public actor BridgeOpener {
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
             if await portChecker.isListening(port: port) { return true }
-            try? await Task.sleep(nanoseconds: 200_000_000) // 200ms
+            try? await Task.sleep(nanoseconds: 200_000_000)
         }
         return false
     }
@@ -250,7 +237,7 @@ public struct PortChecker: Sendable {
     /// which is what the caller does with a negative answer anyway.
     public func isListening(port: Int) async -> Bool {
         guard let result = try? await shell.run(
-            ["/usr/sbin/lsof", "-nP", "-iTCP:\(port)", "-sTCP:LISTEN"],
+            [HostBinaryDirectory.path(.lsof), "-nP", "-iTCP:\(port)", "-sTCP:LISTEN"],
             cwd: nil,
             env: nil,
             timeout: Self.probeTimeout,
@@ -282,7 +269,7 @@ public struct SystemURLOpener: URLOpenerProtocol, Sendable {
 
     public func open(_ urlString: String) async {
         _ = try? await shell.run(
-            ["/usr/bin/open", urlString],
+            [HostBinaryDirectory.path(.open), urlString],
             cwd: nil,
             env: nil,
             timeout: Self.openTimeout,

@@ -1,6 +1,6 @@
-import Testing
 import Foundation
 import ShellKit
+import Testing
 @testable import ShiEnv
 
 // MARK: - TP-SBU-05: BridgeRegistry stores and retrieves handles
@@ -10,7 +10,7 @@ struct BridgeRegistryTests {
 
     func makeTempRoot() -> URL {
         let tmp = URL(fileURLWithPath: NSTemporaryDirectory())
-            .appendingPathComponent("shi-env-test-\(UUID().uuidString)")
+            .appending(path: "shi-env-test-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
         return tmp
     }
@@ -26,7 +26,6 @@ struct BridgeRegistryTests {
 
         await registry.register(handle)
         let handles = await registry.allHandles()
-        // getpid() is alive so the entry should persist
         #expect(handles.contains { $0.localPort == 9091 && $0.addr == addr })
     }
 
@@ -51,8 +50,7 @@ struct BridgeRegistryTests {
         defer { try? FileManager.default.removeItem(at: root) }
 
         let registry = BridgeRegistry(shikkiRoot: root)
-        // Spawn a process, record it, wait for it to exit, then verify it's pruned.
-        let child = try DetachedProcess(["/usr/bin/true"])
+        let child = try DetachedProcess([HostBinaryDirectory.path(.alwaysTrue)])
         let deadPid = child.processIdentifier
         _ = await child.exitCode()
 
@@ -60,7 +58,6 @@ struct BridgeRegistryTests {
         let handle = BridgeHandle(pid: deadPid, localPort: 8080, addr: addr)
         await registry.register(handle)
         let handles = await registry.allHandles()
-        // Dead pid must not appear
         #expect(!handles.contains { $0.pid == deadPid }, "Stale entry for dead pid should be pruned")
     }
 }

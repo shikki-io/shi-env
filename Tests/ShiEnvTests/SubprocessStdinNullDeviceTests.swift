@@ -1,6 +1,6 @@
-import Testing
 import Foundation
 import ShellKit
+import Testing
 @testable import ShiEnv
 
 /// Asserts that shi-env's launchers hand their children `/dev/null` on fd 0.
@@ -61,7 +61,7 @@ struct SubprocessStdinNullDeviceTests {
 
     private func makeTempRoot() -> URL {
         let root = URL(fileURLWithPath: NSTemporaryDirectory())
-            .appendingPathComponent("shi-env-stdin-probe-\(UUID().uuidString)")
+            .appending(path: "shi-env-stdin-probe-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         return root
     }
@@ -81,7 +81,7 @@ struct SubprocessStdinNullDeviceTests {
         \(whenInherited)
         fi
         """
-        let path = root.appendingPathComponent("probe.sh")
+        let path = root.appending(path: "probe.sh")
         try script.write(to: path, atomically: true, encoding: .utf8)
         try FileManager.default.setAttributes(
             [.posixPermissions: 0o755],
@@ -96,7 +96,7 @@ struct SubprocessStdinNullDeviceTests {
         let root = makeTempRoot()
         defer { try? FileManager.default.removeItem(at: root) }
 
-        let marker = root.appendingPathComponent("not-dev-null")
+        let marker = root.appending(path: "not-dev-null")
         try Data("probe\n".utf8).write(to: marker)
 
         let markerFD = open(marker.path, O_RDONLY)
@@ -134,7 +134,7 @@ struct SubprocessStdinNullDeviceTests {
                     .status(service: "s", serviceEntry: ServiceEntry())
             }),
             ("TailscaleProviderResolver.resolve", {
-                _ = await TailscaleProviderResolver(tailscaleBinary: "/usr/bin/true", shell: $0).resolve()
+                _ = await TailscaleProviderResolver(tailscaleBinary: HostBinaryDirectory.path(.alwaysTrue), shell: $0).resolve()
             }),
         ]
         #if os(Linux)
@@ -149,8 +149,6 @@ struct SubprocessStdinNullDeviceTests {
             try await probe.exercise(recorder)
             let calls = await recorder.calls
 
-            // A probe that stops reaching the seam proves nothing, and would
-            // pass this test forever by recording no calls at all.
             try #require(
                 !calls.isEmpty,
                 "\(probe.name) never reached the shell seam — the probe is broken, not the code"
@@ -211,7 +209,7 @@ struct SubprocessStdinNullDeviceTests {
         let root = makeTempRoot()
         defer { try? FileManager.default.removeItem(at: root) }
 
-        let verdictPath = root.appendingPathComponent("verdict").path
+        let verdictPath = root.appending(path: "verdict").path
         let probe = try makeProbe(
             in: root,
             whenNull: "printf 'null' > '\(verdictPath)'",

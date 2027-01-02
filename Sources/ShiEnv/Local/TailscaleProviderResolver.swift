@@ -1,3 +1,4 @@
+import CoreKit
 import Foundation
 import ShellKit
 
@@ -10,7 +11,6 @@ import ShellKit
 // Falls back to single-host 127.0.0.1 if Tailscale is unavailable
 // (per §3.7: "Falls back to single-host local-loopback if Tailscale unavailable").
 //
-// Spec: features/shi-env-local-prod-parity-2026-05-31.md §3.7
 
 public struct TailscaleProviderResolver: Sendable {
 
@@ -39,23 +39,6 @@ public struct TailscaleProviderResolver: Sendable {
         }
     }
 
-    // MARK: - StatusOutput (decoded from `tailscale status --json`)
-
-    /// Minimal shape of `tailscale status --json` output.
-    private struct StatusOutput: Decodable {
-        struct Peer: Decodable {
-            let HostName: String
-            let TailscaleIPs: [String]
-        }
-        let Self_: Peer?
-        let Peer: [String: Peer]?
-
-        enum CodingKeys: String, CodingKey {
-            case Self_ = "Self"
-            case Peer
-        }
-    }
-
     /// Wall-clock budget for one `tailscale` invocation.
     public static let commandTimeout: TimeInterval = 15
 
@@ -67,10 +50,10 @@ public struct TailscaleProviderResolver: Sendable {
     ///   - shell: the subprocess seam. Defaults to
     ///     ``ShellKit/TimedShellExecutor``; inject a double in tests.
     public init(
-        tailscaleBinary: String = "/usr/local/bin/tailscale",
+        tailscaleBinary: String? = nil,
         shell: any ShellExecutorProtocol = TimedShellExecutor()
     ) {
-        self.tailscaleBinary = tailscaleBinary
+        self.tailscaleBinary = tailscaleBinary ?? HostBinaryDirectory.path(.tailscale)
         self.shell = shell
     }
 
@@ -90,14 +73,14 @@ public struct TailscaleProviderResolver: Sendable {
         }
 
         do {
-            let decoder = JSONDecoder()
+            let decoder = JSONCodec()
             let status = try decoder.decode(StatusOutput.self, from: data)
             var map: [String: String] = [:]
 
             if let selfNode = status.Self_, let ip = selfNode.TailscaleIPs.first {
                 map[selfNode.HostName] = ip
             }
-            for (_, peer) in (status.Peer ?? [:]) {
+            for (_, peer) in status.Peer ?? [:] {
                 if let ip = peer.TailscaleIPs.first {
                     map[peer.HostName] = ip
                 }
@@ -148,5 +131,27 @@ public struct TailscaleProviderResolver: Sendable {
         } catch {
             return ShellResult(exitCode: 127, output: "", error: "\(error)")
         }
+    }
+}
+
+// MARK: - StatusOutput (decoded from `tailscale status --json`)
+
+/// One peer in `tailscale status --json`.
+private struct TailscalePeer: Decodable {
+    let HostName: String
+    let TailscaleIPs: [String]
+}
+
+/// Minimal shape of `tailscale status --json` output.
+///
+/// File scope rather than nested: as a nested type its own members sat two levels
+/// deep, past the fleet nesting limit.
+private struct StatusOutput: Decodable {
+    let Self_: TailscalePeer?
+    let Peer: [String: TailscalePeer]?
+
+    enum CodingKeys: String, CodingKey {
+        case Self_ = "Self"
+        case Peer
     }
 }

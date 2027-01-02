@@ -54,7 +54,7 @@ public struct BridgeStatus: Sendable {
     /// listening rather than as an error the caller must handle.
     private func probe(_ args: [String]) async -> [ListeningPortInfo] {
         guard let result = try? await shell.run(
-            ["/usr/sbin/lsof"] + args,
+            [HostBinaryDirectory.path(.lsof)] + args,
             cwd: nil,
             env: nil,
             timeout: Self.probeTimeout,

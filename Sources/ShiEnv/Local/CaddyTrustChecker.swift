@@ -1,3 +1,4 @@
+import CoreKit
 import Foundation
 import ShellKit
 
@@ -7,7 +8,6 @@ import ShellKit
 // On macOS: `security find-certificate -c "Caddy Local Authority" /Library/Keychains/System.keychain`.
 // First-run: prompts operator for one-time `sudo caddy trust` (BR-SELP-15, §3.8).
 //
-// Spec: features/shi-env-local-prod-parity-2026-05-31.md §3.8 + BR-SELP-15
 
 public struct CaddyTrustChecker: Sendable {
 
@@ -36,14 +36,14 @@ public struct CaddyTrustChecker: Sendable {
     /// - Parameter shell: the subprocess seam. Defaults to
     ///   ``ShellKit/TimedShellExecutor``; inject a double in tests.
     public init(
-        securityBinary: String = "/usr/bin/security",
-        caddyBinary: String = "/usr/local/bin/caddy",
-        keychainPath: String = "/Library/Keychains/System.keychain",
+        securityBinary: String? = nil,
+        caddyBinary: String? = nil,
+        keychainPath: String? = nil,
         shell: any ShellExecutorProtocol = TimedShellExecutor()
     ) {
-        self.securityBinary = securityBinary
-        self.caddyBinary = caddyBinary
-        self.keychainPath = keychainPath
+        self.securityBinary = securityBinary ?? HostBinaryDirectory.path(.security)
+        self.caddyBinary = caddyBinary ?? HostBinaryDirectory.path(.caddy)
+        self.keychainPath = keychainPath ?? SystemKeychain.path
         self.shell = shell
     }
 
@@ -86,5 +86,16 @@ public struct CaddyTrustChecker: Sendable {
         } catch {
             return ShellResult(exitCode: 127, output: "", error: "\(error)")
         }
+    }
+}
+
+/// The machine-wide keychain the trust check reads.
+enum SystemKeychain {
+    static var path: String {
+        URL(fileURLWithPath: PathVocabulary.filesystemRoot, isDirectory: true)
+            .appending(path: "Library", directoryHint: .isDirectory)
+            .appending(path: "Keychains", directoryHint: .isDirectory)
+            .appending(path: "System.keychain", directoryHint: .notDirectory)
+            .path
     }
 }
